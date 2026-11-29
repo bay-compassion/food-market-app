@@ -23,6 +23,19 @@ const Notice = styled(GuestStatusPanel)`
 	border: 2px solid var(--color-error);
 `;
 
+/** Red to match the notice: the theme's buttons are brand-coloured, and it has no error palette. */
+const MoreInformation = styled(Button)`
+	border-color: var(--color-error);
+	color: var(--color-error);
+
+	&:hover {
+		border-color: var(--color-error);
+		/* Safari before 16.2 has no color-mix, and keeps the plain ground. */
+		background: transparent;
+		background: color-mix(in srgb, var(--color-error) 8%, transparent);
+	}
+` as typeof Button;
+
 /**
  * The home screen's notice of the Saturdays ahead that the market is closed: which days, the one
  * line its reason gives, and a link to the page that says more. Nothing at all when none are.
@@ -41,9 +54,9 @@ export const ClosureNoticeCard = observer(function ClosureNoticeCard() {
 			<StatusFact label={copy.daysHeading} value={notice.daysPhrase(translations.locale)} compact />
 			<StatusBody>{copy.reasons[notice.reason].summary}</StatusBody>
 			<StatusActions>
-				<Button component={Link} to={closureDetailsPath} variant="outlined" size="large">
+				<MoreInformation component={Link} to={closureDetailsPath} variant="outlined" size="large">
 					{copy.moreInformation}
-				</Button>
+				</MoreInformation>
 			</StatusActions>
 		</Notice>
 	);
