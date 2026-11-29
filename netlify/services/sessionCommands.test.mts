@@ -182,6 +182,7 @@ describe('session timers and the scheduled lottery', () => {
 		queueResult([]); // nobody registered
 		queueResult([pattern]);
 		queueResult([{ id: 'location-1', name: 'The Bay Church', timeZone: 'America/Los_Angeles' }]);
+		queueResult([]); // no closures
 		queueResult([next]); // insert ... returning
 		queueResult([]); // no pattern questions
 

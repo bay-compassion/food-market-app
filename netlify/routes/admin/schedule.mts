@@ -10,6 +10,7 @@ import {
 } from '../../lib/http.mjs';
 import type { ActionResult } from '../../services/marketSession.mjs';
 import { getSchedule } from '../../services/schedule.mjs';
+import { closeDate, reopenDate } from '../../services/scheduleClosures.mjs';
 import {
 	createNextSessionNow,
 	deletePattern,
@@ -20,7 +21,12 @@ import {
 	deleteSession,
 	updateSession,
 } from '../../services/scheduleSessions.mjs';
-import { parsePatternInput, parseSessionInput } from '../../services/sessionInput.mjs';
+import {
+	parseClosureInput,
+	parseLocalDate,
+	parsePatternInput,
+	parseSessionInput,
+} from '../../services/sessionInput.mjs';
 
 /** Every write answers with the whole schedule, so the tab replaces its state in one step. */
 async function respond(result: ActionResult) {
@@ -58,6 +64,20 @@ adminScheduleRoutes.post('/schedule/pattern/next-session', async () =>
 	respond(await createNextSessionNow()),
 );
 adminScheduleRoutes.all('/schedule/pattern/next-session', methodNotAllowed);
+
+adminScheduleRoutes.post('/schedule/pattern/closures', async (context) => {
+	const closure = parseClosureInput(await jsonBody(context.req.raw));
+
+	return closure ? respond(await closeDate(closure)) : jsonError('Please provide a valid closure.');
+});
+adminScheduleRoutes.all('/schedule/pattern/closures', methodNotAllowed);
+
+adminScheduleRoutes.delete('/schedule/pattern/closures/:date', async (context) => {
+	const date = parseLocalDate(context.req.param('date'));
+
+	return date ? respond(await reopenDate(date)) : jsonError('Please provide a valid date.');
+});
+adminScheduleRoutes.all('/schedule/pattern/closures/:date', methodNotAllowed);
 
 adminScheduleRoutes.post('/schedule/sessions', (context) =>
 	withSession(context, (input) => addOneOffSession(input)),

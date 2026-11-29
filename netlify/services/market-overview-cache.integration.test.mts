@@ -40,7 +40,7 @@ describe('market cache with the local Netlify Blobs runtime', () => {
 	it('refreshes expired snapshots with the local server, isolates deploys, and rejects stale writes', async () => {
 		const directory = await mkdtemp(join(tmpdir(), 'market-blobs-'));
 		const server = new BlobsServer({ directory, token: 'testtoken', logger: () => {} });
-		const empty = { event: null, questions: [], counts: {} };
+		const empty = { event: null, questions: [], counts: {}, closures: [] };
 		let now = Date.now();
 
 		vi.spyOn(Date, 'now').mockImplementation(() => now);

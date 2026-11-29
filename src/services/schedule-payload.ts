@@ -1,3 +1,4 @@
+import type { MarketClosure } from '../models/market-closure.ts';
 import type { LocalDate, LocalTime } from '../models/market-location.ts';
 import type { SessionStatus } from './sessionStateMachine.ts';
 
@@ -30,12 +31,19 @@ export type SessionTemplate = {
 /** What the pattern dialog sends. */
 export type PatternInput = SessionTemplate & { startsOn: LocalDate };
 
+/** What the Schedule tab sends to close the market on one of the pattern's dates. */
+export type ClosureInput = MarketClosure;
+
 /** What the one-off and edit-session dialogs send. */
 export type SessionInput = SessionTemplate & { date: LocalDate };
 
 export type ScheduleLocation = { id: string; name: string; timeZone: string };
 
-export type SchedulePattern = PatternInput & { id: string };
+export type SchedulePattern = PatternInput & {
+	id: string;
+	/** Every date the pattern is closed on, earliest first, past ones included. */
+	closures: MarketClosure[];
+};
 
 export type ScheduleSessionPayload = {
 	id: string;

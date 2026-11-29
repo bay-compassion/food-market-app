@@ -21,6 +21,7 @@ import {
 	guestNoteKinds,
 	type GuestNoteKind,
 } from '../src/models/guest-note.js';
+import type { ClosureReason } from '../src/models/market-closure.js';
 import {
 	RaceEthnicity,
 	raceEthnicityCodes,
@@ -72,6 +73,28 @@ export const recurrencePatterns = pgTable(
 	},
 	// One pattern per location for now; dropping this index is the change for several.
 	(table) => [uniqueIndex('recurrence_patterns_location_idx').on(table.locationId)],
+);
+
+/**
+ * A date the pattern would occur on but the market is closed. The pattern passes over it, so no
+ * session is ever created for it; `reason` names the notice guests are shown (`ClosureReason` in
+ * `src/models/market-closure.ts`).
+ */
+export const recurrencePatternClosures = pgTable(
+	'recurrence_pattern_closures',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		recurrencePatternId: uuid('recurrence_pattern_id')
+			.notNull()
+			.references(() => recurrencePatterns.id, { onDelete: 'cascade' }),
+		/** The location's local date the market is closed on. */
+		date: date('date').notNull(),
+		reason: text('reason').$type<ClosureReason>().notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	},
+	(table) => [
+		uniqueIndex('recurrence_pattern_closures_date_idx').on(table.recurrencePatternId, table.date),
+	],
 );
 
 export const recurrencePatternQuestions = pgTable('recurrence_pattern_questions', {

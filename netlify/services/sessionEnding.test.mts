@@ -63,6 +63,7 @@ describe('endSession', () => {
 		queueResult([]); // visits cancelled
 		queueResult([pattern]); // the location's pattern
 		queueResult([location]); // its location
+		queueResult([]); // no closures
 		queueResult([next]); // insert ... returning
 		queueResult([]); // no pattern questions
 
@@ -115,6 +116,7 @@ describe('createNextSession', () => {
 		// Arrange
 		queueResult([pattern]);
 		queueResult([location]);
+		queueResult([]); // no closures
 		queueResult([]); // ON CONFLICT DO NOTHING returned no row
 
 		// Act
@@ -125,10 +127,31 @@ describe('createNextSession', () => {
 		expect(db.insert).toHaveBeenCalledOnce();
 	});
 
+	it('passes over the pattern’s closed dates', async () => {
+		// Arrange
+		queueResult([pattern]);
+		queueResult([location]);
+		queueResult([
+			{ date: '2026-10-03', reason: 'general' },
+			{ date: '2026-10-10', reason: 'general' },
+		]);
+		queueResult([baseEvent({ id: 'next-event', status: 'scheduled' })]);
+		queueResult([]); // no pattern questions
+
+		// Act
+		await createNextSession(db as never, 'location-1', saturdayAfternoon);
+
+		// Assert
+		expect(insertedValues(0)).toMatchObject({
+			registrationOpensAt: new Date('2026-10-17T17:30:00.000Z'),
+		});
+	});
+
 	it('copies the pattern’s questions onto the new session, in order', async () => {
 		// Arrange
 		queueResult([pattern]);
 		queueResult([location]);
+		queueResult([]); // no closures
 		queueResult([baseEvent({ id: 'next-event', status: 'scheduled' })]);
 		queueResult([
 			{

@@ -50,6 +50,7 @@ export const WithPattern: Story = {
 				questions: [
 					{ prompt: 'How many people are you shopping for?', type: 'text', required: true },
 				],
+				closures: [],
 			},
 			sessions: [],
 		},

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { MarketClosure } from './market-closure';
 import { MarketLocation } from './market-location';
 import { RecurrencePattern, type RecurrencePatternRecord } from './recurrence-pattern';
 
@@ -9,7 +10,7 @@ const concord = new MarketLocation({
 	timeZone: 'America/Los_Angeles',
 });
 
-function pattern(overrides: Partial<RecurrencePatternRecord> = {}) {
+function pattern(overrides: Partial<RecurrencePatternRecord> = {}, closures: MarketClosure[] = []) {
 	return new RecurrencePattern(
 		{
 			id: 'pattern-1',
@@ -24,8 +25,15 @@ function pattern(overrides: Partial<RecurrencePatternRecord> = {}) {
 			...overrides,
 		},
 		concord,
+		closures,
 	);
 }
+
+/** Closed on the first two Saturdays of December 2026. */
+const december: MarketClosure[] = [
+	{ date: '2026-12-12', reason: 'general' },
+	{ date: '2026-12-05', reason: 'general' },
+];
 
 describe('RecurrencePattern', () => {
 	it('describes itself by weekday and start date', () => {
@@ -169,6 +177,84 @@ describe('RecurrencePattern', () => {
 			lotteryDelayMinutes: 15,
 			autoCloseAfterMinutes: 720,
 			shoppingStartsAt: new Date('2026-09-26T19:15:00.000Z'),
+		});
+	});
+
+	describe('with closures', () => {
+		it('does not occur on a closed date, though the date is still one of its weeks', () => {
+			// Arrange
+			const closed = pattern({}, december);
+
+			// Act
+			const occurs = closed.occursOn('2026-12-05');
+			const falls = closed.fallsOn('2026-12-05');
+
+			// Assert
+			expect(occurs).toBe(false);
+			expect(falls).toBe(true);
+		});
+
+		it('passes over consecutive closed weeks to the next open one', () => {
+			// Arrange: Saturday Nov 28, after registration has closed.
+			const saturdayAfternoon = new Date('2026-11-28T22:00:00.000Z');
+
+			// Act
+			const next = pattern({}, december).nextOccurrence(saturdayAfternoon);
+
+			// Assert
+			expect(next.date).toBe('2026-12-19');
+			expect(next.registrationOpensAt.toISOString()).toBe('2026-12-19T18:30:00.000Z');
+		});
+
+		it('passes over a closed week that starts the search', () => {
+			// Arrange: the Thursday before the first closed Saturday.
+			const thursday = new Date('2026-12-03T20:00:00.000Z');
+
+			// Act
+			const next = pattern({}, [{ date: '2026-12-05', reason: 'general' }]).nextOccurrence(
+				thursday,
+			);
+
+			// Assert
+			expect(next.date).toBe('2026-12-12');
+		});
+
+		it('refuses to give an occurrence on a closed date, but still gives its window', () => {
+			// Arrange
+			const closed = pattern({}, december);
+
+			// Act
+			const occurrence = () => closed.occurrenceOn('2026-12-05');
+			const window = closed.windowOn('2026-12-05');
+
+			// Assert
+			expect(occurrence).toThrow(RangeError);
+			expect(window.registrationOpensAt.toISOString()).toBe('2026-12-05T18:30:00.000Z');
+		});
+
+		it('leaves closed dates out of its occurrences but not out of its weeks', () => {
+			// Arrange
+			const closed = pattern({}, december);
+
+			// Act
+			const occurrences = closed.occurrencesBetween('2026-11-28', '2026-12-19');
+			const weeks = closed.weeksBetween('2026-11-28', '2026-12-19');
+
+			// Assert
+			expect(occurrences).toEqual(['2026-11-28', '2026-12-19']);
+			expect(weeks).toEqual(['2026-11-28', '2026-12-05', '2026-12-12', '2026-12-19']);
+		});
+
+		it('lists the closures still ahead, earliest first', () => {
+			// Arrange
+			const closed = pattern({}, december);
+
+			// Act
+			const ahead = closed.closuresFrom('2026-12-06');
+
+			// Assert
+			expect(closed.closures.map(({ date }) => date)).toEqual(['2026-12-05', '2026-12-12']);
+			expect(ahead).toEqual([{ date: '2026-12-12', reason: 'general' }]);
 		});
 	});
 });

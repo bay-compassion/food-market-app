@@ -77,7 +77,12 @@ describe('market handler GET (default overview is public)', () => {
 		const response = await publicHandler(new Request('https://example.com/api/market'));
 
 		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ event: null, questions: [], counts: {} });
+		await expect(response.json()).resolves.toEqual({
+			event: null,
+			questions: [],
+			counts: {},
+			closures: [],
+		});
 		expect(requirePermission).not.toHaveBeenCalled();
 	});
 });
@@ -149,7 +154,12 @@ describe('blob-backed public market overview', () => {
 		const response = await publicHandler(new Request('https://example.com/api/market'));
 
 		expect(response.status).toBe(200);
-		await expect(response.json()).resolves.toEqual({ event: null, questions: [], counts: {} });
+		await expect(response.json()).resolves.toEqual({
+			event: null,
+			questions: [],
+			counts: {},
+			closures: [],
+		});
 		expect(response.headers.get('Cache-Control')).toBe('no-store');
 		expect(db.select).not.toHaveBeenCalled();
 		expect(getDeployStore).toHaveBeenCalledWith({ name: 'market-polling', consistency: 'strong' });
@@ -201,8 +211,18 @@ describe('live staff market overview', () => {
 		const first = await handler(new Request('https://example.com/api/admin/market/overview'));
 		const second = await handler(new Request('https://example.com/api/admin/market/overview'));
 
-		await expect(first.json()).resolves.toEqual({ event: null, questions: [], counts: {} });
-		await expect(second.json()).resolves.toEqual({ event: null, questions: [], counts: {} });
+		await expect(first.json()).resolves.toEqual({
+			event: null,
+			questions: [],
+			counts: {},
+			closures: [],
+		});
+		await expect(second.json()).resolves.toEqual({
+			event: null,
+			questions: [],
+			counts: {},
+			closures: [],
+		});
 		expect(db.select).toHaveBeenCalledTimes(2);
 		expect(second.headers.get('Cache-Control')).toBe('no-store');
 		expect(blobs.entry).toBeNull();

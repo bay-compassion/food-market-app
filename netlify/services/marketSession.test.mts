@@ -119,6 +119,7 @@ describe('getCurrentEvent auto-close', () => {
 			},
 		]);
 		queueResult([{ id: 'location-1', name: 'The Bay Church', timeZone: 'America/Los_Angeles' }]);
+		queueResult([]); // no closures
 		queueResult([next]); // insert ... returning
 		queueResult([]); // no pattern questions
 
@@ -183,6 +184,7 @@ describe('marketOverview next registration', () => {
 		queueResult([]); // questions
 		queueResult([]); // counts
 		queueResult([location]);
+		queueResult([]); // no pattern
 
 		// Act
 		const overview = await marketOverview();
@@ -193,6 +195,38 @@ describe('marketOverview next registration', () => {
 			registrationClosesAt: scheduled.registrationClosesAt.toISOString(),
 			timeZone: 'America/Los_Angeles',
 		});
+	});
+
+	it('passes over closed Saturdays and tells guests about them', async () => {
+		// Arrange: Saturday Nov 28's market, with Dec 5 and Dec 12 closed.
+		const today = baseEvent({
+			status: 'service_started',
+			registrationOpensAt: new Date('2026-11-28T18:30:00.000Z'),
+			registrationClosesAt: new Date('2026-11-28T18:45:00.000Z'),
+			recurrencePatternId: 'pattern-1',
+		});
+		const closures = [
+			{ date: '2026-12-05', reason: 'general' },
+			{ date: '2026-12-12', reason: 'general' },
+			{ date: '2027-01-02', reason: 'general' },
+		];
+
+		vi.useFakeTimers({ now: new Date('2026-11-28T20:00:00.000Z'), toFake: ['Date'] });
+		queueResult([today]); // latest active event
+		queueResult([]); // questions
+		queueResult([]); // counts
+		queueResult([location]);
+		queueResult([pattern]);
+		queueResult(closures);
+
+		// Act
+		const overview = await marketOverview();
+
+		// Assert
+		vi.useRealTimers();
+		expect(overview.nextRegistration?.registrationOpensAt).toBe('2026-12-19T18:30:00.000Z');
+		// January's closure is told once the session before it ends.
+		expect(overview.closures).toEqual(closures.slice(0, 2));
 	});
 
 	it('works out the pattern’s next occurrence on market day, before that session exists', async () => {
@@ -210,6 +244,7 @@ describe('marketOverview next registration', () => {
 		queueResult([]); // counts
 		queueResult([location]);
 		queueResult([pattern]);
+		queueResult([]); // no closures
 
 		// Act
 		const overview = await marketOverview();
