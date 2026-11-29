@@ -490,6 +490,15 @@ export interface AdminTranslation {
 	scheduleConfirmStartNowDetails: string;
 	scheduleConfirmCreateNext: string;
 	scheduleOpenSchedule: string;
+	scheduleCloseDate: string;
+	scheduleReopenDate: string;
+	scheduleCloseDateDialogTitle: string;
+	scheduleCloseDateReason: string;
+	scheduleCloseDateReasonHelp: string;
+	scheduleCloseDateDetails: string;
+	scheduleCloseDateNoDates: string;
+	scheduleConfirmReopenDate: string;
+	scheduleConfirmReopenDateDetails: string;
 	lotteryDrawsAt: string;
 	postponeLotteryBy: string;
 	runLotteryNow: string;
@@ -1389,6 +1398,18 @@ export const adminTranslations = {
 			'Guests can register immediately, and the session closes automatically on its usual schedule from now.',
 		scheduleConfirmCreateNext: 'Create the next session from the recurring pattern?',
 		scheduleOpenSchedule: 'Go to Schedule',
+		scheduleCloseDate: 'Close This Date',
+		scheduleReopenDate: 'Reopen This Date',
+		scheduleCloseDateDialogTitle: 'Close a Date',
+		scheduleCloseDateReason: 'Notice guests see',
+		scheduleCloseDateReasonHelp:
+			'Guests opening the app see this notice, in their language, until the market reopens.',
+		scheduleCloseDateDetails:
+			'Registration won’t open that day. If its session is already scheduled and nobody has joined, it moves to the next open date.',
+		scheduleCloseDateNoDates: 'There are no upcoming dates left to close.',
+		scheduleConfirmReopenDate: 'Reopen this date?',
+		scheduleConfirmReopenDateDetails:
+			'If the next scheduled session is later and nobody has joined it, it moves back to this date.',
 		lotteryDrawsAt: 'The lottery draws automatically at {time}.',
 		postponeLotteryBy: 'Postpone {minutes} Min',
 		runLotteryNow: 'Run Immediately',

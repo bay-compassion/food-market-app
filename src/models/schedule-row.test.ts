@@ -49,7 +49,7 @@ describe('ScheduleRow', () => {
 		expect(row.dateLabel).toBe('Every Saturday · from Sep 19, 2026');
 		expect(row.registrationLabel).toBe('10:30 AM – 11:30 AM');
 		expect(row.lotteryLabel).toBe('15 min after close');
-		expect(row.actions).toEqual(['edit', 'delete']);
+		expect(row.actions).toEqual(['edit', 'close_date', 'delete']);
 	});
 
 	it('offers to create the next session only when none is unfinished', () => {
@@ -57,7 +57,7 @@ describe('ScheduleRow', () => {
 		const row = ScheduleRow.forPattern(saturdays, false, now);
 
 		// Assert
-		expect(row.actions).toEqual(['edit', 'delete', 'create_next_session']);
+		expect(row.actions).toEqual(['edit', 'close_date', 'delete', 'create_next_session']);
 	});
 
 	it('matches the pattern’s dates from today on', () => {
@@ -80,7 +80,7 @@ describe('ScheduleRow', () => {
 		expect(row.dateLabel).toBe('Sat, Sep 26');
 		expect(row.registrationLabel).toBe('10:30 AM – 11:30 AM');
 		expect(row.lotteryLabel).toBe('Manual');
-		expect(row.actions).toEqual(['start_now', 'edit']);
+		expect(row.actions).toEqual(['start_now', 'edit', 'close_date']);
 		expect(row.matchesDate('2026-09-26')).toBe(true);
 	});
 
@@ -114,5 +114,43 @@ describe('ScheduleRow', () => {
 
 		// Assert
 		expect(create).toThrow(RangeError);
+	});
+
+	it('describes a closed date, which can only be reopened', () => {
+		// Act
+		const row = ScheduleRow.forClosure({ date: '2026-12-05', reason: 'general' }, concord);
+
+		// Assert
+		expect(row.statusLabel).toBe('Closed');
+		expect(row.dateLabel).toBe('Sat, Dec 5');
+		expect(row.registrationLabel).toBe('General closure');
+		expect(row.actions).toEqual(['reopen_date']);
+		expect(row.matchesDate('2026-12-05')).toBe(true);
+		expect(row.matchesDate('2026-12-12')).toBe(false);
+	});
+
+	it('leaves a closed date off the pattern’s row', () => {
+		// Arrange
+		const closed = new RecurrencePattern(
+			{
+				id: 'pattern-1',
+				startsOn: '2026-09-19',
+				registrationOpensAt: '10:30:00',
+				registrationDurationMinutes: 60,
+				capacity: 30,
+				lotteryDelayMinutes: 15,
+				autoCloseAfterMinutes: 720,
+				shoppingStartsAt: '12:15:00',
+			},
+			concord,
+			[{ date: '2026-10-03', reason: 'general' }],
+		);
+
+		// Act
+		const row = ScheduleRow.forPattern(closed, true, now);
+
+		// Assert
+		expect(row.matchesDate('2026-10-03')).toBe(false);
+		expect(row.matchesDate('2026-10-10')).toBe(true);
 	});
 });

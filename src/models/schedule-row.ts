@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 
 import type { SessionStatus } from '../services/sessionStateMachine.ts';
+import type { ClosureReason, MarketClosure } from './market-closure.ts';
 import type { LocalDate, MarketLocation } from './market-location.ts';
 import type { RecurrencePattern } from './recurrence-pattern.ts';
 
@@ -15,23 +16,32 @@ export type ScheduleSession = {
 	recurrencePatternId: string | null;
 };
 
-export type ScheduleRowStatus = 'recurring' | 'pending' | 'active';
+export type ScheduleRowStatus = 'recurring' | 'pending' | 'active' | 'closed';
 
 export type ScheduleRowAction =
 	| 'edit'
 	| 'delete'
 	| 'create_next_session'
 	| 'start_now'
-	| 'go_to_session';
+	| 'go_to_session'
+	| 'close_date'
+	| 'reopen_date';
 
 const statusLabels: Record<ScheduleRowStatus, string> = {
 	recurring: 'Recurring',
 	pending: 'Pending',
 	active: 'Active',
+	closed: 'Closed',
+};
+
+/** What staff call each closure reason. Guests see the notice in `closureNotice.reasons` instead. */
+export const closureReasonLabels: Record<ClosureReason, string> = {
+	general: 'General closure',
 };
 
 /**
- * One row of the Schedule tab's grid: either the recurrence pattern or an unfinished session.
+ * One row of the Schedule tab's grid: the recurrence pattern, an unfinished session, or a date the
+ * pattern is closed on.
  *
  * It owns what the row says and which actions it offers, so the grid only renders. Ended sessions
  * are not rows — they belong to Session History.
@@ -40,6 +50,8 @@ export class ScheduleRow {
 	private constructor(
 		readonly id: string,
 		readonly status: ScheduleRowStatus,
+		/** The local date a session or closure is on; `null` for the pattern, which is on many. */
+		readonly date: LocalDate | null,
 		readonly dateLabel: string,
 		readonly registrationLabel: string,
 		readonly lotteryLabel: string,
@@ -77,12 +89,15 @@ export class ScheduleRow {
 		return new ScheduleRow(
 			`pattern:${pattern.id}`,
 			'recurring',
+			null,
 			pattern.description,
 			`${format(opens)} – ${format(closes)}`,
 			pattern.lotteryDelayMinutes == null
 				? 'Manual'
 				: `${pattern.lotteryDelayMinutes} min after close`,
-			hasUnfinishedSession ? ['edit', 'delete'] : ['edit', 'delete', 'create_next_session'],
+			hasUnfinishedSession
+				? ['edit', 'close_date', 'delete']
+				: ['edit', 'close_date', 'delete', 'create_next_session'],
 			(date) => date >= today && pattern.occursOn(date),
 		);
 	}
@@ -96,17 +111,37 @@ export class ScheduleRow {
 		const pending = session.status === 'scheduled';
 		const date = location.localDateOf(session.registrationOpensAt);
 		const actions: ScheduleRowAction[] = pending
-			? ['start_now', 'edit', ...(session.recurrencePatternId ? [] : ['delete' as const])]
+			? [
+					'start_now',
+					'edit',
+					// The pattern's own session is closed with its date; a one-off is simply deleted.
+					session.recurrencePatternId ? ('close_date' as const) : ('delete' as const),
+				]
 			: ['go_to_session'];
 
 		return new ScheduleRow(
 			session.id,
 			pending ? 'pending' : 'active',
+			date,
 			location.formatDate(session.registrationOpensAt),
 			`${location.formatTime(session.registrationOpensAt)} – ${location.formatTime(session.registrationClosesAt)}`,
 			session.lotteryDrawsAt ? location.formatTime(session.lotteryDrawsAt) : 'Manual',
 			actions,
 			(candidate) => candidate === date,
+		);
+	}
+
+	/** A date the pattern is closed on. Reopening it is its only action. */
+	static forClosure(closure: MarketClosure, location: MarketLocation): ScheduleRow {
+		return new ScheduleRow(
+			`closure:${closure.date}`,
+			'closed',
+			closure.date,
+			location.formatDate(closure.date),
+			closureReasonLabels[closure.reason],
+			'—',
+			['reopen_date'],
+			(candidate) => candidate === closure.date,
 		);
 	}
 }
