@@ -36,7 +36,7 @@ const Day = styled.span`
 		width: 10px;
 		height: 2px;
 		border-radius: 1px;
-		background: var(--color-warning);
+		background: var(--color-error);
 	}
 `;
 

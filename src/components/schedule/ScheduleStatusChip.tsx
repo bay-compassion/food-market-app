@@ -6,7 +6,7 @@ const colors = {
 	recurring: 'default',
 	pending: 'info',
 	active: 'success',
-	closed: 'warning',
+	closed: 'error',
 } as const satisfies Record<ScheduleRowStatus, string>;
 
 /** A row's status, as a chip coloured by how close the session is to running. */
