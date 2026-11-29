@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 
 import { translations } from '../../locales';
+import { GuestMarketStatus } from '../guest-view/GuestView';
 import { ClosedSaturdaysAhead } from './closed-saturdays.fixture';
 import { ClosureNoticeCard } from './ClosureNoticeCard';
 
@@ -34,6 +35,25 @@ export const ClosedSaturdays: Story = {
 			'href',
 			'/closed',
 		);
+	},
+};
+
+/** In place on the home screen: under the identity card, above the market status. */
+export const OnTheHomeScreen: Story = {
+	render: () => (
+		<ClosedSaturdaysAhead>
+			<GuestMarketStatus />
+		</ClosedSaturdaysAhead>
+	),
+	play: async ({ canvas }) => {
+		const copy = translations.en;
+
+		await expect(
+			await canvas.findByRole('heading', { name: copy.closureNotice.heading }),
+		).toBeInTheDocument();
+		await expect(
+			canvas.getByRole('heading', { name: copy.guestView.notOpenState.heading }),
+		).toBeInTheDocument();
 	},
 };
 
