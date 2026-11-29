@@ -36,7 +36,7 @@ const Days = styled.ul`
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	color: var(--color-warning);
+	color: var(--color-error);
 	font-family: var(--font-heading);
 	font-size: 24px;
 	font-weight: 700;
