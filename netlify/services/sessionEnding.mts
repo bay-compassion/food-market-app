@@ -4,12 +4,10 @@ import { db } from '../../db/index.mjs';
 import {
 	marketEvents,
 	recurrencePatternQuestions,
-	recurrencePatterns,
 	registrationQuestions,
 } from '../../db/schema.mjs';
-import { RecurrencePattern } from '../../src/models/recurrence-pattern.js';
-import { locationById } from './marketLocation.mjs';
 import type { MarketEventRow } from './marketSession.mjs';
+import { locationPattern } from './recurrencePattern.mjs';
 import { resolveOutstandingVisits } from './visitQueue.mjs';
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -64,7 +62,7 @@ export async function endSession(
 
 /**
  * Creates the location's next session from its recurrence pattern: the earliest occurrence whose
- * registration opens after `now`, with the pattern's settings and questions copied onto it.
+ * registration opens after `now`, passing over closed dates, with the pattern's settings and questions copied onto it.
  *
  * Returns `null` when the location has no pattern, or when it already has an unfinished session —
  * the partial unique index turns a second one into a no-op rather than an error, which is what
@@ -75,17 +73,12 @@ export async function createNextSession(
 	locationId: string,
 	now: Date = new Date(),
 ): Promise<MarketEventRow | null> {
-	const [patternRow] = await tx
-		.select()
-		.from(recurrencePatterns)
-		.where(eq(recurrencePatterns.locationId, locationId))
-		.limit(1);
+	const pattern = await locationPattern(tx, locationId);
 
-	if (!patternRow) {
+	if (!pattern) {
 		return null;
 	}
 
-	const pattern = new RecurrencePattern(patternRow, await locationById(tx, locationId));
 	const values = pattern.sessionValues(pattern.nextOccurrence(now).date);
 	const [created] = await tx
 		.insert(marketEvents)

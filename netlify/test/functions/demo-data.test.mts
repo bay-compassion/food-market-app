@@ -122,6 +122,7 @@ describe('POST /api/admin/demo-data', () => {
 			event: null,
 			questions: [],
 			counts: {},
+			closures: [],
 			demoRoster: { marketEventId: 'demo-event', guests: [] },
 		});
 		expect(db.select).toHaveBeenCalledOnce();

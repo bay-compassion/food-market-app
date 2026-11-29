@@ -1,4 +1,4 @@
-<!-- diagram-sources: src/services/sessionStateMachine.ts=2fd5e9473bd2, netlify/services/marketSession.mts=7eaf19a66108, src/services/visitStateMachine.ts=dd4faf447f36, netlify/services/visitQueue.mts=75f73bdfe5b9 -->
+<!-- diagram-sources: src/services/sessionStateMachine.ts=2fd5e9473bd2, netlify/services/marketSession.mts=ad96acc27ffa, src/services/visitStateMachine.ts=dd4faf447f36, netlify/services/visitQueue.mts=75f73bdfe5b9 -->
 
 # Session lifecycle
 
@@ -20,7 +20,8 @@ these states.
 Sessions are not created by hand one at a time. A market location has a weekly **recurrence
 pattern** ([`src/models/recurrence-pattern.ts`](../src/models/recurrence-pattern.ts)), and the
 moment a session ends the pattern creates the next one — the earliest occurrence whose registration
-opens after that moment. Staff can also add a **one-off** session outside the pattern. Only one
+opens after that moment, passing over any date the market is closed on. Closing a date whose
+Pending session already exists replaces that session, if nobody has joined it. Staff can also add a **one-off** session outside the pattern. Only one
 unfinished session exists per location at a time; a partial unique index on `market_events`
 enforces it.
 
@@ -82,7 +83,8 @@ Two optional offsets on a session drive its automatic steps:
 - **`scheduled`** — the next session: a future registration window is set and will open on its own
   when the time arrives. Guests see when it opens. The overview's `nextRegistration` names that
   window; on market day, before this session exists, it is the pattern's next occurrence, so the
-  guest's copy can give the date rather than "next Saturday". It has not opened, so it cannot be reset — a
+  guest's copy can give the date rather than "next Saturday". The overview's `closures` lists the
+  closed dates from today up to that window, so guests learn why it is further off than usual. It has not opened, so it cannot be reset — a
   one-off session is deleted instead.
 - **`registration_open`** — guests can register. Each registration creates a `visits` row with
   status `registered`.

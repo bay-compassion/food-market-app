@@ -1,20 +1,18 @@
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 
 import { db } from '../../db/index.mjs';
-import {
-	marketEvents,
-	recurrencePatterns,
-	registrationQuestions,
-	visits,
-} from '../../db/schema.mjs';
+import { marketEvents, registrationQuestions, visits } from '../../db/schema.mjs';
+import type { MarketClosure } from '../../src/models/market-closure.js';
+import type { MarketLocation } from '../../src/models/market-location.js';
 import type { NextRegistrationWindow } from '../../src/models/next-registration.js';
-import { RecurrencePattern } from '../../src/models/recurrence-pattern.js';
+import type { RecurrencePattern } from '../../src/models/recurrence-pattern.js';
 import { SessionTimeline } from '../../src/models/session-timeline.js';
 import { tracedQuery } from '../lib/sentry.mjs';
 import { locationById } from './marketLocation.mjs';
 import { requestNotificationDispatch } from './notificationDispatch.mjs';
 import { queueNotification } from './notifications.mjs';
 import { notificationsEnabled } from './pushNotifications.mjs';
+import { locationPattern } from './recurrencePattern.mjs';
 import { endSession } from './sessionEnding.mjs';
 import { scheduleSessionTimersQuietly, upcomingSessionTimers } from './sessionTimers.mjs';
 
@@ -138,51 +136,54 @@ export async function getCurrentEvent() {
 
 /**
  * When registration next opens, for the guest's copy to name the day: the session itself while it
- * is still to open, otherwise the pattern's next occurrence after it. That next session is only
- * created once this one ends, so on market day it is worked out rather than looked up. `null` for a
- * one-off session with no pattern to follow.
+ * is still to open, otherwise the pattern's next occurrence after it, passing over closed dates.
+ * That next session is only created once this one ends, so on market day it is worked out rather
+ * than looked up. `null` for a one-off session with no pattern to follow.
  */
-async function nextRegistrationAfter(
+function nextRegistrationAfter(
 	event: MarketEventRow,
-): Promise<NextRegistrationWindow | null> {
-	const location = await locationById(db, event.locationId);
+	location: MarketLocation,
+	pattern: RecurrencePattern | null,
+): NextRegistrationWindow | null {
+	const next =
+		event.status === 'scheduled'
+			? event
+			: (pattern?.nextOccurrence(event.registrationOpensAt) ?? null);
 
-	if (event.status === 'scheduled') {
-		return {
-			registrationOpensAt: event.registrationOpensAt.toISOString(),
-			registrationClosesAt: event.registrationClosesAt.toISOString(),
-			timeZone: location.timeZone,
-		};
-	}
-
-	const [patternRow] = await tracedQuery('market_session.next_registration_pattern', () =>
-		db
-			.select()
-			.from(recurrencePatterns)
-			.where(eq(recurrencePatterns.locationId, event.locationId))
-			.limit(1),
-	);
-
-	if (!patternRow) {
-		return null;
-	}
-
-	const next = new RecurrencePattern(patternRow, location).nextOccurrence(
-		event.registrationOpensAt,
-	);
-
-	return {
-		registrationOpensAt: next.registrationOpensAt.toISOString(),
-		registrationClosesAt: next.registrationClosesAt.toISOString(),
-		timeZone: location.timeZone,
-	};
+	return next
+		? {
+				registrationOpensAt: next.registrationOpensAt.toISOString(),
+				registrationClosesAt: next.registrationClosesAt.toISOString(),
+				timeZone: location.timeZone,
+			}
+		: null;
 }
 
-export async function marketOverview() {
+/**
+ * The closures a guest should hear about: from today up to the day registration next opens — the
+ * Saturdays they might otherwise come for. A closure further off is told once the session before it
+ * ends.
+ */
+function upcomingClosures(
+	location: MarketLocation,
+	pattern: RecurrencePattern | null,
+	nextRegistration: NextRegistrationWindow | null,
+	now: Date,
+): MarketClosure[] {
+	const until = nextRegistration
+		? location.localDateOf(new Date(nextRegistration.registrationOpensAt))
+		: null;
+
+	return (pattern?.closuresFrom(location.localDateOf(now)) ?? []).filter(
+		({ date }) => until === null || date < until,
+	);
+}
+
+export async function marketOverview(now = new Date()) {
 	const event = await getCurrentEvent();
 
 	if (!event) {
-		return { event: null, questions: [], counts: {} as Record<string, number> };
+		return { event: null, questions: [], counts: {} as Record<string, number>, closures: [] };
 	}
 
 	const questions = await tracedQuery('market_session.overview_questions', () =>
@@ -206,6 +207,9 @@ export async function marketOverview() {
 			.groupBy(visits.status, visits.track),
 	);
 	const line = rows.filter((row) => row.track === 'lottery');
+	const location = await locationById(db, event.locationId);
+	const pattern = await locationPattern(db, event.locationId, location);
+	const nextRegistration = nextRegistrationAfter(event, location, pattern);
 
 	const timeline = new SessionTimeline(event);
 
@@ -215,7 +219,8 @@ export async function marketOverview() {
 			lotteryDrawsAt: timeline.lotteryDrawsAt,
 			autoClosesAt: timeline.autoClosesAt,
 		},
-		nextRegistration: await nextRegistrationAfter(event),
+		nextRegistration,
+		closures: upcomingClosures(location, pattern, nextRegistration, now),
 		questions,
 		counts: Object.fromEntries(line.map((row) => [row.status, row.count])),
 		premarketCount: rows

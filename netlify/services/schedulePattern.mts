@@ -10,7 +10,8 @@ import { deletePendingSession, lockUnfinishedSession, type Transaction } from '.
 import { createNextSession } from './sessionEnding.mjs';
 import { scheduleSessionTimers, upcomingSessionTimers } from './sessionTimers.mjs';
 
-async function lockPattern(tx: Transaction, locationId: string) {
+/** The location's pattern row, locked for the rest of the transaction. */
+export async function lockPattern(tx: Transaction, locationId: string) {
 	const [pattern] = await tx
 		.select()
 		.from(recurrencePatterns)

@@ -1,4 +1,4 @@
-<!-- diagram-sources: db/schema.mts=4b546534851e -->
+<!-- diagram-sources: db/schema.mts=030a21497b68 -->
 
 # Database structure
 
@@ -18,6 +18,7 @@ erDiagram
     market_locations ||--o{ market_events : "hosts"
     market_locations ||--o| recurrence_patterns : "repeats on"
     recurrence_patterns ||--o{ recurrence_pattern_questions : "asks"
+    recurrence_patterns ||--o{ recurrence_pattern_closures : "skips"
     recurrence_patterns |o--o{ market_events : "created"
     market_events ||--o{ registration_questions : "asks"
     market_events ||--o{ visits : "hosts"
@@ -56,6 +57,14 @@ erDiagram
         time shopping_starts_at "nullable; local wall-clock time shopping is published to start"
         timestamptz created_at
         timestamptz updated_at
+    }
+
+    recurrence_pattern_closures {
+        uuid id PK
+        uuid recurrence_pattern_id FK "cascade delete; unique with date"
+        date date "local date the market is closed; the pattern passes over it"
+        text reason "ClosureReason: names the localized notice guests see"
+        timestamptz created_at
     }
 
     recurrence_pattern_questions {

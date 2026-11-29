@@ -17,6 +17,7 @@ import type {
 } from '../../src/services/schedule-payload.js';
 import { tracedQuery } from '../lib/sentry.mjs';
 import { currentLocation } from './marketLocation.mjs';
+import { patternClosures } from './recurrencePattern.mjs';
 
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = Transaction | typeof db;
@@ -52,6 +53,7 @@ export async function getSchedule(): Promise<SchedulePayload> {
 					.from(recurrencePatternQuestions)
 					.where(eq(recurrencePatternQuestions.recurrencePatternId, pattern.id))
 			: [];
+		const closures = pattern ? await patternClosures(db, pattern.id) : [];
 		const sessions = await db
 			.select()
 			.from(marketEvents)
@@ -85,6 +87,7 @@ export async function getSchedule(): Promise<SchedulePayload> {
 						autoCloseAfterMinutes: pattern.autoCloseAfterMinutes,
 						shoppingStartsAt: pattern.shoppingStartsAt?.slice(0, 5) ?? null,
 						questions: questionsOf(patternQuestions),
+						closures,
 					}
 				: null,
 			sessions: sessions.map((session) => {

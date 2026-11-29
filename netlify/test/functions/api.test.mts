@@ -72,7 +72,7 @@ describe('consolidated API routing', () => {
 	});
 
 	it.each([
-		['/api/market', 'GET', 200, { event: null, questions: [], counts: {} }],
+		['/api/market', 'GET', 200, { event: null, questions: [], counts: {}, closures: [] }],
 		['/api/admin/queue', 'POST', 401, { error: 'Authorization required.' }],
 		['/api/admin/guests', 'GET', 401, { error: 'Authorization required.' }],
 		['/api/admin/household-service', 'POST', 401, { error: 'Authorization required.' }],

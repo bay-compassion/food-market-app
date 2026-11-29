@@ -35,6 +35,7 @@ const pattern = {
 	questions: [
 		{ prompt: 'How many people are you shopping for?', type: 'text' as const, required: true },
 	],
+	closures: [],
 };
 
 function session(overrides: Partial<ScheduleSessionPayload> = {}): ScheduleSessionPayload {

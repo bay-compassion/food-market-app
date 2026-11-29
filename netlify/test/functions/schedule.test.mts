@@ -10,6 +10,10 @@ vi.mock('../../services/schedulePattern.mjs', () => ({
 	deletePattern: vi.fn(),
 	createNextSessionNow: vi.fn(),
 }));
+vi.mock('../../services/scheduleClosures.mjs', () => ({
+	closeDate: vi.fn(),
+	reopenDate: vi.fn(),
+}));
 vi.mock('../../services/scheduleSessions.mjs', () => ({
 	addOneOffSession: vi.fn(),
 	updateSession: vi.fn(),
@@ -19,6 +23,7 @@ vi.mock('../../services/scheduleSessions.mjs', () => ({
 import { requirePermission } from '../../lib/auth.mjs';
 import handler from '../../routes/admin/schedule.mjs';
 import { getSchedule } from '../../services/schedule.mjs';
+import { closeDate, reopenDate } from '../../services/scheduleClosures.mjs';
 import { createNextSessionNow, savePattern } from '../../services/schedulePattern.mjs';
 import { deleteSession, updateSession } from '../../services/scheduleSessions.mjs';
 
@@ -179,8 +184,41 @@ describe('schedule routes', () => {
 		expect(deleteSession).toHaveBeenCalledWith('event-1');
 	});
 
+	it('closes and reopens one of the pattern’s dates', async () => {
+		// Arrange
+		vi.mocked(closeDate).mockResolvedValueOnce({ ok: true });
+		vi.mocked(reopenDate).mockResolvedValueOnce({ ok: true });
+		vi.mocked(getSchedule).mockResolvedValue(payload);
+		const closure = { date: '2026-12-05', reason: 'general' };
+
+		// Act
+		const closed = await handler(request('POST', '/pattern/closures', closure));
+		const reopened = await handler(request('DELETE', '/pattern/closures/2026-12-05'));
+
+		// Assert
+		expect(closed.status).toBe(200);
+		expect(closeDate).toHaveBeenCalledWith(closure);
+		expect(reopened.status).toBe(200);
+		expect(reopenDate).toHaveBeenCalledWith('2026-12-05');
+	});
+
+	it('rejects a closure with an unknown reason or a malformed date', async () => {
+		// Act
+		const unknownReason = await handler(
+			request('POST', '/pattern/closures', { date: '2026-12-05', reason: 'because' }),
+		);
+		const malformedDate = await handler(request('DELETE', '/pattern/closures/december-5'));
+
+		// Assert
+		expect(unknownReason.status).toBe(400);
+		expect(malformedDate.status).toBe(400);
+		expect(closeDate).not.toHaveBeenCalled();
+		expect(reopenDate).not.toHaveBeenCalled();
+	});
+
 	it.each([
 		['POST', ''],
+		['GET', '/pattern/closures'],
 		['GET', '/pattern'],
 		['PUT', '/sessions'],
 		['GET', '/sessions/event-1'],

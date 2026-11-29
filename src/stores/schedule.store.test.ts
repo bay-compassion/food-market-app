@@ -20,6 +20,7 @@ const pattern = {
 	autoCloseAfterMinutes: 720,
 	shoppingStartsAt: '12:15',
 	questions: [],
+	closures: [],
 };
 
 function session(overrides: Partial<ScheduleSessionPayload> = {}): ScheduleSessionPayload {

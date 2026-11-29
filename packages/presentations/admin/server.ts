@@ -276,6 +276,7 @@ export class AdminServer {
 				autoCloseAfterMinutes: 720,
 				shoppingStartsAt: localTime(market.opensAt + guideShoppingOffsetMs),
 				questions: QUESTIONS,
+				closures: [],
 			},
 			sessions: [session],
 		};

@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import type { PatternInput, SessionInput } from '../../src/services/schedule-payload.js';
+import { closureReasons } from '../../src/models/market-closure.js';
+import type { LocalDate } from '../../src/models/market-location.js';
+import type {
+	ClosureInput,
+	PatternInput,
+	SessionInput,
+} from '../../src/services/schedule-payload.js';
 
 /** ISO strings as the admin console sends them; a `Date` passes straight through for server callers. */
 export const timestampSchema = z.union([z.string(), z.date()]).pipe(z.coerce.date());
@@ -94,4 +100,19 @@ export function parsePatternInput(value: unknown): PatternInput | null {
 
 export function parseSessionInput(value: unknown): SessionInput | null {
 	return sessionSchema.safeParse(value).data ?? null;
+}
+
+const closureInputSchema = z.object({
+	date: localDateSchema,
+	reason: z.enum(closureReasons),
+});
+
+/** What the Schedule tab sends to close the market on one of the pattern's dates. */
+export function parseClosureInput(value: unknown): ClosureInput | null {
+	return closureInputSchema.safeParse(value).data ?? null;
+}
+
+/** A local date from a route parameter, or `null` when it is not one. */
+export function parseLocalDate(value: unknown): LocalDate | null {
+	return localDateSchema.safeParse(value).data ?? null;
 }
