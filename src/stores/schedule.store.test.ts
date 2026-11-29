@@ -127,6 +127,74 @@ describe('ScheduleStore', () => {
 		]);
 	});
 
+	it('lists closed dates among the sessions, marks them, and keeps them off the pattern', async () => {
+		// Arrange
+		const store = await loadedStore(
+			payload({
+				pattern: {
+					...pattern,
+					closures: [
+						// Past closures stay in the payload but not on the schedule.
+						{ date: '2026-09-19', reason: 'general' },
+						{ date: '2026-10-10', reason: 'general' },
+						{ date: '2026-10-03', reason: 'general' },
+					],
+				},
+			}),
+		);
+
+		// Act
+		store.setVisibleMonth('2026-10-01');
+		const { projected, closed } = store.pipDates;
+
+		// Assert
+		expect(store.rows.map((row) => row.id)).toEqual([
+			'pattern:pattern-1',
+			'session-1',
+			'closure:2026-10-03',
+			'closure:2026-10-10',
+		]);
+		expect([...closed]).toEqual(['2026-10-03', '2026-10-10']);
+		expect([...projected]).toEqual(['2026-10-17', '2026-10-24', '2026-10-31']);
+	});
+
+	it('offers to close only open dates whose registration has not opened', async () => {
+		// Arrange
+		const store = await loadedStore(
+			payload({ pattern: { ...pattern, closures: [{ date: '2026-10-03', reason: 'general' }] } }),
+		);
+
+		// Act
+		const dates = store.closableDates;
+
+		// Assert
+		expect(dates.slice(0, 3)).toEqual(['2026-09-26', '2026-10-10', '2026-10-17']);
+		expect(dates).not.toContain('2026-09-19');
+	});
+
+	it('closes and reopens a date through the API, replacing the schedule each time', async () => {
+		// Arrange
+		const closedPayload = payload({
+			pattern: { ...pattern, closures: [{ date: '2026-09-26', reason: 'general' }] },
+			sessions: [],
+		});
+		const closeDate = vi.fn().mockResolvedValue(closedPayload);
+		const reopenDate = vi.fn().mockResolvedValue(payload());
+		const store = await loadedStore(payload(), { closeDate, reopenDate });
+
+		// Act
+		const closed = await store.closeDate({ date: '2026-09-26', reason: 'general' });
+		const afterClose = store.upcomingClosures;
+		const reopened = await store.reopenDate('2026-09-26');
+
+		// Assert
+		expect(closed && reopened).toBe(true);
+		expect(closeDate).toHaveBeenCalledWith({ date: '2026-09-26', reason: 'general' });
+		expect(afterClose).toEqual([{ date: '2026-09-26', reason: 'general' }]);
+		expect(reopenDate).toHaveBeenCalledWith('2026-09-26');
+		expect(store.upcomingClosures).toEqual([]);
+	});
+
 	it('projects from today when there is no session, never into the past', async () => {
 		// Arrange
 		const store = await loadedStore(payload({ sessions: [] }));

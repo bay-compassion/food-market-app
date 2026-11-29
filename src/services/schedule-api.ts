@@ -1,4 +1,10 @@
-import type { PatternInput, SchedulePayload, SessionInput } from './schedule-payload.ts';
+import type { LocalDate } from '../models/market-location.ts';
+import type {
+	ClosureInput,
+	PatternInput,
+	SchedulePayload,
+	SessionInput,
+} from './schedule-payload.ts';
 
 export type ScheduleApiOptions = {
 	/** Supplies authentication headers without coupling this module to Auth0. */
@@ -33,6 +39,14 @@ export class ScheduleApi {
 
 	createNextSession(): Promise<SchedulePayload> {
 		return this.call('POST', '/api/admin/schedule/pattern/next-session');
+	}
+
+	closeDate(input: ClosureInput): Promise<SchedulePayload> {
+		return this.call('POST', '/api/admin/schedule/pattern/closures', input);
+	}
+
+	reopenDate(date: LocalDate): Promise<SchedulePayload> {
+		return this.call('DELETE', `/api/admin/schedule/pattern/closures/${encodeURIComponent(date)}`);
 	}
 
 	addSession(input: SessionInput): Promise<SchedulePayload> {

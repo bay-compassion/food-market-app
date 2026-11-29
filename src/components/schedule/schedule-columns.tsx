@@ -13,8 +13,8 @@ export type ScheduleColumnOptions = {
 };
 
 /**
- * The Schedule grid's columns. None sort or filter: the grid holds the pattern and at most one
- * session, in a fixed order, and the calendar is how a worker narrows it. A row's actions sit in its
+ * The Schedule grid's columns. None sort or filter: the grid holds the pattern, at most one
+ * session, and the closed dates ahead, in a fixed order, and the calendar is how a worker narrows it. A row's actions sit in its
  * menu, which keeps the column narrow enough for a phone.
  */
 export function scheduleColumns({
@@ -29,6 +29,8 @@ export function scheduleColumns({
 		delete: t.scheduleDelete,
 		create_next_session: t.scheduleCreateNext,
 		go_to_session: t.scheduleGoToSession,
+		close_date: t.scheduleCloseDate,
+		reopen_date: t.scheduleReopenDate,
 	};
 
 	return [

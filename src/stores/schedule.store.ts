@@ -1,5 +1,6 @@
 import { runInAction } from 'mobx';
 
+import type { MarketClosure } from '../models/market-closure.ts';
 import { MarketLocation, type LocalDate } from '../models/market-location.ts';
 import { RecurrencePattern } from '../models/recurrence-pattern.ts';
 import { ScheduleRow, type ScheduleSession } from '../models/schedule-row.ts';
@@ -32,7 +33,14 @@ const newTemplate: SessionTemplate = {
 	questions: [],
 };
 
-export type PipDates = { sessions: ReadonlySet<LocalDate>; projected: ReadonlySet<LocalDate> };
+export type PipDates = {
+	sessions: ReadonlySet<LocalDate>;
+	projected: ReadonlySet<LocalDate>;
+	closed: ReadonlySet<LocalDate>;
+};
+
+/** How far ahead the Close a Date dialog offers the pattern's dates. */
+const closableWeeks = 26;
 
 /**
  * The Schedule tab's state: the recurrence pattern, the unfinished sessions, and which calendar
@@ -89,7 +97,32 @@ export class ScheduleStore {
 		const record = this._payload?.pattern;
 		const location = this.location;
 
-		return record && location ? new RecurrencePattern(record, location) : null;
+		return record && location ? new RecurrencePattern(record, location, record.closures) : null;
+	}
+
+	/** The pattern's closures from today on, earliest first. */
+	get upcomingClosures(): MarketClosure[] {
+		const today = this.today;
+
+		return today ? (this.pattern?.closuresFrom(today) ?? []) : [];
+	}
+
+	/**
+	 * The dates the market can still be closed on: the pattern's open dates over the next half year
+	 * whose registration has not opened yet.
+	 */
+	get closableDates(): LocalDate[] {
+		const pattern = this.pattern;
+		const today = this.today;
+		const now = this.now();
+
+		if (!pattern || !today) {
+			return [];
+		}
+
+		return pattern
+			.occurrencesBetween(today, MarketLocation.addDays(today, closableWeeks * 7))
+			.filter((date) => pattern.occurrenceOn(date).registrationOpensAt > now);
 	}
 
 	get sessions(): ScheduleSessionPayload[] {
@@ -109,16 +142,14 @@ export class ScheduleStore {
 		}
 
 		const pattern = this.pattern;
-		const sessionRows = this.sessions.map((session) =>
-			ScheduleRow.forSession(scheduleSession(session), location),
-		);
+		const datedRows = [
+			...this.sessions.map((session) => ScheduleRow.forSession(scheduleSession(session), location)),
+			...this.upcomingClosures.map((closure) => ScheduleRow.forClosure(closure, location)),
+		].sort((first, second) => (first.date ?? '').localeCompare(second.date ?? ''));
 
 		return pattern
-			? [
-					ScheduleRow.forPattern(pattern, this.unfinishedSession !== null, this.now()),
-					...sessionRows,
-				]
-			: sessionRows;
+			? [ScheduleRow.forPattern(pattern, this.unfinishedSession !== null, this.now()), ...datedRows]
+			: datedRows;
 	}
 
 	/**
@@ -146,7 +177,8 @@ export class ScheduleStore {
 
 	/**
 	 * Dates to mark on the visible month: filled for an unfinished session, hollow for a date the
-	 * pattern covers after it. Pattern dates are calculated here, never stored.
+	 * pattern covers after it, crossed for a date it is closed on. Pattern dates are calculated
+	 * here, never stored.
 	 */
 	get pipDates(): PipDates {
 		const location = this.location;
@@ -154,7 +186,7 @@ export class ScheduleStore {
 		const today = this.today;
 
 		if (!location || !month || !today) {
-			return { sessions: new Set(), projected: new Set() };
+			return { sessions: new Set(), projected: new Set(), closed: new Set() };
 		}
 
 		const sessions = new Set(
@@ -175,7 +207,11 @@ export class ScheduleStore {
 					.filter((date) => !sessions.has(date))
 			: [];
 
-		return { sessions, projected: new Set(projected) };
+		const closed = this.upcomingClosures
+			.map(({ date }) => date)
+			.filter((date) => date >= month && date <= monthEnd);
+
+		return { sessions, projected: new Set(projected), closed: new Set(closed) };
 	}
 
 	get canAddPattern(): boolean {
@@ -290,6 +326,14 @@ export class ScheduleStore {
 
 	deleteSession(id: string): Promise<boolean> {
 		return this.apply(() => this.api.deleteSession(id));
+	}
+
+	closeDate(closure: MarketClosure): Promise<boolean> {
+		return this.apply(() => this.api.closeDate(closure));
+	}
+
+	reopenDate(date: LocalDate): Promise<boolean> {
+		return this.apply(() => this.api.reopenDate(date));
 	}
 
 	/** Opens registration on the Pending session now, then refreshes the schedule. */

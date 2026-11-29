@@ -1,19 +1,22 @@
 import styled from '@emotion/styled';
-import { Button, Chip } from '@mui/material';
 import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { observer } from 'mobx-react-lite';
 import { useCallback, useEffect, useState } from 'react';
 
 import { adminTranslations } from '../../adminLocales';
+import type { MarketClosure } from '../../models/market-closure';
+import type { LocalDate } from '../../models/market-location';
 import type { ScheduleRow, ScheduleRowAction } from '../../models/schedule-row';
-import { useRootStore } from '../../stores/react/store-context';
 import { useScheduleStore } from '../../stores/react/use-schedule-store';
+import { CloseDateDialog } from './CloseDateDialog';
 import { ScheduleCalendar } from './ScheduleCalendar';
-import { ScheduleFormDialog } from './ScheduleFormDialog';
+import { ScheduleEditorDialog, type ScheduleEditor } from './ScheduleEditorDialog';
 import { ScheduleGrid } from './ScheduleGrid';
+import { ScheduleToolbar } from './ScheduleToolbar';
+import { useScheduleConfirm } from './use-schedule-confirm';
 
-type DialogState = { kind: 'pattern' } | { kind: 'one-off' } | { kind: 'edit'; sessionId: string };
+type DialogState = ScheduleEditor | { kind: 'close'; date: LocalDate | null };
 
 export type ScheduleViewProps = {
 	/** Opens the Session tab, where an active session is run. */
@@ -70,24 +73,12 @@ export const ScheduleView = observer(function ScheduleView({
 }: ScheduleViewProps) {
 	const t = adminTranslations.en;
 	const schedule = useScheduleStore();
-	const { confirmation } = useRootStore();
+	const confirm = useScheduleConfirm();
 	const [dialog, setDialog] = useState<DialogState | null>(null);
 
 	useEffect(() => {
 		void schedule.load();
 	}, [schedule]);
-
-	const confirm = useCallback(
-		(question: string, details?: string, destructive = false) =>
-			confirmation.ask({
-				question,
-				details: details ? [details] : undefined,
-				confirmLabel: t.confirmContinue,
-				dismissLabel: t.cancel,
-				destructive,
-			}),
-		[confirmation, t],
-	);
 
 	const onAction = useCallback(
 		async (row: ScheduleRow, action: ScheduleRowAction) => {
@@ -105,6 +96,22 @@ export const ScheduleView = observer(function ScheduleView({
 				case 'start_now':
 					if (await confirm(t.scheduleConfirmStartNow, t.scheduleConfirmStartNowDetails)) {
 						await schedule.startNow();
+					}
+
+					return;
+
+				case 'close_date':
+					// From the pattern, the date the calendar has selected; from a session, its own date.
+					setDialog({ kind: 'close', date: row.date ?? schedule.selectedDate });
+
+					return;
+
+				case 'reopen_date':
+					if (
+						row.date &&
+						(await confirm(t.scheduleConfirmReopenDate, t.scheduleConfirmReopenDateDetails))
+					) {
+						await schedule.reopenDate(row.date);
 					}
 
 					return;
@@ -135,57 +142,11 @@ export const ScheduleView = observer(function ScheduleView({
 		[confirm, onNavigateSession, schedule, t],
 	);
 
-	async function submit(value: Parameters<typeof schedule.addOneOff>[0]) {
-		if (!dialog) {
-			return;
-		}
-
-		let saved: boolean;
-
-		if (dialog.kind === 'pattern') {
-			const { date, ...template } = value;
-
-			if (
-				schedule.pattern &&
-				schedule.savingPatternReplacesPending &&
-				!(await confirm(t.scheduleConfirmReplacePending, t.scheduleConfirmReplacePendingDetails))
-			) {
-				return;
-			}
-
-			saved = await schedule.savePattern({ ...template, startsOn: date });
-		} else if (dialog.kind === 'one-off') {
-			if (
-				schedule.unfinishedSession &&
-				!(await confirm(
-					t.scheduleConfirmReplaceWithOneOff,
-					t.scheduleConfirmReplaceWithOneOffDetails,
-				))
-			) {
-				return;
-			}
-
-			saved = await schedule.addOneOff(value);
-		} else {
-			saved = await schedule.updateSession(dialog.sessionId, value);
-		}
-
-		if (saved) {
+	async function closeDate(closure: MarketClosure) {
+		if (await schedule.closeDate(closure)) {
 			setDialog(null);
 		}
 	}
-
-	const today = schedule.today ?? '';
-	const initial =
-		dialog?.kind === 'edit'
-			? schedule.sessionInputFor(dialog.sessionId)
-			: dialog?.kind === 'pattern' && schedule.patternInput
-				? { ...schedule.patternInput, date: schedule.patternInput.startsOn }
-				: dialog
-					? { ...schedule.templateDefaults, date: schedule.selectedDate ?? today }
-					: null;
-	const oneOffBlock = schedule.oneOffBlock;
-	const location = schedule.location;
 
 	return (
 		<LocalizationProvider dateAdapter={AdapterLuxon}>
@@ -193,60 +154,24 @@ export const ScheduleView = observer(function ScheduleView({
 				<Layout>
 					<ScheduleCalendar />
 					<div>
-						<div className="schedule-toolbar">
-							<Button
-								type="button"
-								disabled={!schedule.canAddPattern || schedule.isBusy}
-								onClick={() => setDialog({ kind: 'pattern' })}
-							>
-								{t.scheduleAddPattern}
-							</Button>
-							<Button
-								type="button"
-								variant="outlined"
-								disabled={!schedule.isLoaded || oneOffBlock !== null || schedule.isBusy}
-								onClick={() => setDialog({ kind: 'one-off' })}
-							>
-								{t.scheduleAddOneOff}
-							</Button>
-							{schedule.selectedDate && location ? (
-								<Chip
-									label={t.scheduleShowingDate.replace(
-										'{date}',
-										location.formatDate(schedule.selectedDate),
-									)}
-									onDelete={() => schedule.selectDate(null)}
-									deleteIcon={<span aria-label={t.scheduleClearDate}>×</span>}
-								/>
-							) : null}
-							{oneOffBlock ? (
-								<p className="schedule-toolbar-note">
-									{oneOffBlock === 'active-session'
-										? t.scheduleOneOffBlockedActive
-										: t.scheduleOneOffBlockedPending}
-								</p>
-							) : null}
-						</div>
+						<ScheduleToolbar
+							onAddPattern={() => setDialog({ kind: 'pattern' })}
+							onAddOneOff={() => setDialog({ kind: 'one-off' })}
+						/>
 						<ScheduleGrid onAction={(row, action) => void onAction(row, action)} />
 					</div>
 					<p className="schedule-help">{t.scheduleIntro}</p>
 				</Layout>
 			</section>
-			{dialog && initial ? (
-				<ScheduleFormDialog
-					title={
-						dialog.kind === 'pattern'
-							? t.schedulePatternDialogTitle
-							: dialog.kind === 'one-off'
-								? t.scheduleOneOffDialogTitle
-								: t.scheduleSessionDialogTitle
-					}
-					dateLabel={dialog.kind === 'pattern' ? t.scheduleStartsOn : t.scheduleDate}
-					initial={initial}
-					busy={schedule.isBusy}
-					onSubmit={(value) => void submit(value)}
+			{dialog?.kind === 'close' ? (
+				<CloseDateDialog
+					initialDate={dialog.date}
+					onSubmit={(closure) => void closeDate(closure)}
 					onClose={() => setDialog(null)}
 				/>
+			) : null}
+			{dialog && dialog.kind !== 'close' ? (
+				<ScheduleEditorDialog editor={dialog} onClose={() => setDialog(null)} />
 			) : null}
 		</LocalizationProvider>
 	);

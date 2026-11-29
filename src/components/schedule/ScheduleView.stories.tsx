@@ -178,3 +178,47 @@ export const StartNowAsksFirst: Story = {
 		await expect(sheet.getByText(t.scheduleConfirmStartNow)).toBeInTheDocument();
 	},
 };
+
+/** The two weeks after the next session are closed: each is its own row, and the pattern skips them. */
+export const ClosedDates: Story = {
+	args: {
+		payload: {
+			location,
+			pattern: {
+				...pattern,
+				closures: [
+					{ date: opensAt.plus({ weeks: 1 }).toISODate()!, reason: 'general' },
+					{ date: opensAt.plus({ weeks: 2 }).toISODate()!, reason: 'general' },
+				],
+			},
+			sessions: [session()],
+		},
+	},
+	play: async ({ canvas }) => {
+		const grid = await canvas.findByRole('grid', { name: t.scheduleGridLabel });
+
+		await expect(await within(grid).findAllByText('Closed')).toHaveLength(2);
+		await expect(within(grid).getAllByText('General closure')).toHaveLength(2);
+	},
+};
+
+/** Closing the Pending session's date opens the dialog on that date. */
+export const CloseThisDateOpensTheDialog: Story = {
+	play: async ({ canvas }) => {
+		const grid = await canvas.findByRole('grid', { name: t.scheduleGridLabel });
+		const pendingRow = (await within(grid).findByText('Pending')).closest('[role="row"]')!;
+
+		await userEvent.click(within(pendingRow as HTMLElement).getByRole('menuitem'));
+		await userEvent.click(
+			await within(document.body).findByRole('menuitem', { name: t.scheduleCloseDate }),
+		);
+
+		const dialog = within(await within(document.body).findByRole('dialog'));
+
+		await expect(dialog.getByText(t.scheduleCloseDateDialogTitle)).toBeInTheDocument();
+		await expect(dialog.getByRole('combobox', { name: t.scheduleDate })).toHaveValue(
+			opensAt.toISODate(),
+		);
+		await expect(dialog.getByRole('button', { name: t.scheduleCloseDate })).toBeEnabled();
+	},
+};

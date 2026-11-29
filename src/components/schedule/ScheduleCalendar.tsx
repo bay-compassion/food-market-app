@@ -30,11 +30,22 @@ const Day = styled.span`
 	.schedule-pip[data-kind='projected'] {
 		border: 1.5px solid var(--color-brand);
 	}
+
+	/* A closed date: a short bar rather than a dot, so it doesn't read as a session. */
+	.schedule-pip[data-kind='closed'] {
+		width: 10px;
+		height: 2px;
+		border-radius: 1px;
+		background: var(--color-error);
+	}
 `;
 
 type ScheduleDayProps = PickerDayProps & { pips?: PipDates };
 
-/** A calendar day with a pip: filled for a session, hollow for a date the pattern covers. */
+/**
+ * A calendar day with a pip: filled for a session, hollow for a date the pattern covers, a bar for
+ * a date the market is closed.
+ */
 function ScheduleDay({ pips, ...props }: ScheduleDayProps) {
 	const date = (props.day as DateTime).toISODate();
 	const kind =
@@ -44,7 +55,9 @@ function ScheduleDay({ pips, ...props }: ScheduleDayProps) {
 				? 'session'
 				: pips.projected.has(date)
 					? 'projected'
-					: null;
+					: pips.closed.has(date)
+						? 'closed'
+						: null;
 
 	return (
 		<Day>
