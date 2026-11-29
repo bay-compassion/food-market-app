@@ -4,9 +4,10 @@ import type { ReactNode } from 'react';
 /**
  * How a status card is painted, by what it tells the guest: `brand` for where they stand, `action`
  * for good news or their turn, `warning` for something that went wrong or needs them now, `muted`
- * for an outcome with nothing left to do today.
+ * for an outcome with nothing left to do today, `alert` for news that stops the guest coming — red
+ * on the page's own ground rather than a red slab, so it reads as serious without shouting.
  */
-export type GuestStatusTone = 'brand' | 'action' | 'warning' | 'muted';
+export type GuestStatusTone = 'brand' | 'action' | 'warning' | 'muted' | 'alert';
 
 /** The panel's ground, the symbol's fill, and the headline's colour, per tone — each a token. */
 const tones: Record<GuestStatusTone, { surface: string; accent: string; strong: string }> = {
@@ -29,6 +30,11 @@ const tones: Record<GuestStatusTone, { surface: string; accent: string; strong: 
 		surface: 'var(--color-surface-muted)',
 		accent: 'var(--color-text-subtle)',
 		strong: 'var(--color-text)',
+	},
+	alert: {
+		surface: 'var(--color-background)',
+		accent: 'var(--color-error)',
+		strong: 'var(--color-error)',
 	},
 };
 

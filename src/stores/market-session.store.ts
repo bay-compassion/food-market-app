@@ -1,5 +1,7 @@
 import { runInAction } from 'mobx';
 
+import { ClosureNotice } from '../models/closure-notice.ts';
+import type { MarketClosure } from '../models/market-closure.ts';
 import { NextRegistration, type NextRegistrationWindow } from '../models/next-registration.ts';
 import { RegistrationClock } from '../models/registration-clock.ts';
 import { SaturdayClock } from '../models/saturday-clock.ts';
@@ -44,6 +46,8 @@ export type SessionOverview = {
 	event: SessionEvent | null;
 	/** When registration next opens, for the guest's copy; absent from older responses. */
 	nextRegistration?: NextRegistrationWindow | null;
+	/** The closed dates from today up to the next registration; absent from older responses. */
+	closures?: MarketClosure[];
 	questions: SessionQuestion[];
 	/** Visits in the line, by status. Premarket volunteers are counted apart, in `premarketCount`. */
 	counts: Partial<Record<VisitStatus, number>>;
@@ -138,6 +142,16 @@ export class MarketSessionStore {
 		}
 
 		return window ? new NextRegistration(window) : NextRegistration.every;
+	}
+
+	/**
+	 * The Saturdays ahead the market is closed, for the guest's notice. Always empty in a guide,
+	 * which is watched on any day and must not name a date.
+	 */
+	get closureNotice(): ClosureNotice {
+		return new ClosureNotice(
+			this.undatedNextRegistration ? [] : (this._currentState?.closures ?? []),
+		);
 	}
 
 	/** The guest's countdown strip, or `null` when there is no market to count toward. */

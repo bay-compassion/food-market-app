@@ -9,6 +9,7 @@ import { SessionStatusEnum } from '@/services/sessionStateMachine.ts';
 
 import { useRootStore } from '../../stores/react/store-context';
 import { useTranslation } from '../../stores/react/use-translation';
+import { ClosureNoticeCard } from '../closure-notice/ClosureNoticeCard';
 import { useGuestTourEnabled } from '../hooks/use-guest-tour-enabled';
 import { GuestLanguageHero } from './GuestLanguageHero';
 import { GuestNotOpenState } from './GuestNotOpenState';
@@ -87,14 +88,14 @@ export const GuestMarketStatus = observer(function GuestMarketStatus() {
 		}
 	}, [rootStore, tourEnabled]);
 
+	const visitFirst = visitTakesPrecedence(
+		session.currentStatus,
+		visit.status,
+		visit.belongsTo(session.marketEvent?.id),
+	);
+
 	const render = () => {
-		if (
-			visitTakesPrecedence(
-				session.currentStatus,
-				visit.status,
-				visit.belongsTo(session.marketEvent?.id),
-			)
-		) {
+		if (visitFirst) {
 			return <GuestVisitState />;
 		}
 
@@ -123,7 +124,10 @@ export const GuestMarketStatus = observer(function GuestMarketStatus() {
 	return (
 		<>
 			<GuestIdentityCard />
+			{/* A guest with a visit today reads it first; anyone else, that the market is closed. */}
+			{visitFirst ? null : <ClosureNoticeCard />}
 			{render()}
+			{visitFirst ? <ClosureNoticeCard /> : null}
 			{/* Mounted only once the market status is in, so the cards the tour points at are too. */}
 			{tourEnabled && tour.isRunning ? (
 				<Suspense fallback={null}>
