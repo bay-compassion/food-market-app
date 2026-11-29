@@ -1,4 +1,5 @@
 import { CalendarInvite } from './calendar-invite.ts';
+import { digitsOf, intlLocaleOf } from './intl-locale.ts';
 
 /** When registration next opens, as `/api/market` reports it. */
 export type NextRegistrationWindow = {
@@ -190,19 +191,6 @@ export class NextRegistration {
 
 		return Date.UTC(part('year'), part('month') - 1, part('day'));
 	}
-}
-
-/**
- * The `Intl` locale a language's dates and times are told in. Spanish takes its US form, whose
- * "10:30 a.m." matches the market's copy where plain Spanish would say "10:30".
- */
-function intlLocaleOf(locale: string): string {
-	return locale === 'es' ? 'es-US' : locale;
-}
-
-/** Farsi copy is written in Persian digits; every other language, Arabic included, in Latin ones. */
-function digitsOf(locale: string): string {
-	return locale === 'fa' ? 'arabext' : 'latn';
 }
 
 /** The relative day sits mid-sentence, where Vietnamese's capitalized "Ngày mai" would not. */

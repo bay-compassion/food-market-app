@@ -1,5 +1,6 @@
 import { outdent } from 'outdent';
 
+import type { ClosureReason } from './models/market-closure.ts';
 import type { NextRegistrationPhrases } from './models/next-registration.ts';
 import type { RaceEthnicityCode } from './models/race-ethnicity.ts';
 
@@ -616,6 +617,21 @@ export type GuestFormCopy = Pick<
 		'agePlaceholder' | 'household' | 'householdHint' | 'childrenCount' | 'seniorsCount'
 	>;
 
+/** The notice of closed Saturdays on the guest's home screen, and the page it links to. */
+export type ClosureNoticeTranslations = {
+	/** The notice's eyebrow: "Market Closed". */
+	heading: string;
+	/** The link from the notice to the details page. */
+	moreInformation: string;
+	pageTitle: string;
+	/** Above the list of closed days on the details page. */
+	daysHeading: string;
+	/** Above the list of other food markets, once the market has published one. */
+	otherMarketsHeading: string;
+	/** Each reason's notice: one line under the dates, then the details page's paragraphs. */
+	reasons: Record<ClosureReason, { summary: string; details: string[] }>;
+};
+
 export interface Translation {
 	appError: AppErrorTranslations;
 	holdingPage: HoldingPageTranslations;
@@ -626,6 +642,7 @@ export interface Translation {
 	premarket: PremarketTranslations;
 	standby: StandbyTranslations;
 	kiosk: KioskTranslations;
+	closureNotice: ClosureNoticeTranslations;
 	help: HelpTranslations;
 	admin: string;
 	adminDescription: string;
@@ -1181,6 +1198,23 @@ export const translations = {
 			fullscreen: 'Full Screen',
 			standbyScan: 'Standby: scan to join the list',
 			standbyNotOpen: 'Standby opens after the lottery draw',
+		},
+		closureNotice: {
+			heading: 'Market Closed',
+			moreInformation: 'More Information',
+			pageTitle: 'Market Closures',
+			daysHeading: 'Closed On',
+			otherMarketsHeading: 'Other Places to Get Food',
+			reasons: {
+				general: {
+					summary: 'There’s no sign-up and no shopping on these days.',
+					details: [
+						'Sign-up won’t open on these days, and there will be no market. Please don’t make the trip.',
+						'Please share this with friends and family who shop with us.',
+						'We’re sorry for the inconvenience. Thank you for your patience.',
+					],
+				},
+			},
 		},
 		help: {
 			title: 'How it works',
@@ -1793,6 +1827,23 @@ export const translations = {
 			standbyScan: 'Lista de espera: escanee para unirse',
 			standbyNotOpen: 'La lista de espera se abre después del sorteo de la lotería',
 		},
+		closureNotice: {
+			heading: 'Mercado cerrado',
+			moreInformation: 'Más información',
+			pageTitle: 'Cierres del mercado',
+			daysHeading: 'Cerrado el',
+			otherMarketsHeading: 'Otros lugares para conseguir comida',
+			reasons: {
+				general: {
+					summary: 'Esos días no habrá inscripción ni compras.',
+					details: [
+						'Esos días no abrirá la inscripción y no habrá mercado. Por favor, no venga.',
+						'Por favor, compártalo con amigos y familiares que compran con nosotros.',
+						'Disculpe las molestias. Gracias por su paciencia.',
+					],
+				},
+			},
+		},
 		help: {
 			title: 'Cómo funciona',
 			introHeading: 'Ahora es un sorteo, no una carrera.',
@@ -2397,6 +2448,23 @@ export const translations = {
 			fullscreen: 'تمام‌صفحه',
 			standbyScan: 'فهرست انتظار: برای پیوستن اسکن کنید',
 			standbyNotOpen: 'فهرست انتظار پس از قرعه‌کشی باز می‌شود',
+		},
+		closureNotice: {
+			heading: 'بازار تعطیل است',
+			moreInformation: 'اطلاعات بیشتر',
+			pageTitle: 'تعطیلی‌های بازار',
+			daysHeading: 'تعطیل در',
+			otherMarketsHeading: 'مکان‌های دیگر برای تهیه غذا',
+			reasons: {
+				general: {
+					summary: 'در این روزها ثبت‌نام و خرید انجام نمی‌شود.',
+					details: [
+						'در این روزها ثبت‌نام باز نمی‌شود و بازاری برگزار نمی‌شود. لطفاً به بازار نیایید.',
+						'لطفاً این خبر را با دوستان و خانواده‌ای که از ما خرید می‌کنند در میان بگذارید.',
+						'از این ناراحتی پوزش می‌خواهیم. از صبر شما سپاسگزاریم.',
+					],
+				},
+			},
 		},
 		help: {
 			title: 'چطور کار می‌کند',
@@ -3013,6 +3081,23 @@ export const translations = {
 			standbyScan: 'Standby: i-scan para sumali sa listahan',
 			standbyNotOpen: 'Magbubukas ang standby pagkatapos ng bunutan ng lottery',
 		},
+		closureNotice: {
+			heading: 'Sarado ang Market',
+			moreInformation: 'Higit Pang Impormasyon',
+			pageTitle: 'Mga Pagsasara ng Market',
+			daysHeading: 'Sarado sa',
+			otherMarketsHeading: 'Iba Pang Lugar na Makakakuha ng Pagkain',
+			reasons: {
+				general: {
+					summary: 'Walang pag-sign up at walang pamimili sa mga araw na ito.',
+					details: [
+						'Hindi magbubukas ang pag-sign up sa mga araw na ito, at walang market. Mangyaring huwag nang pumunta.',
+						'Mangyaring ibahagi ito sa mga kaibigan at pamilyang namimili sa amin.',
+						'Paumanhin sa abala. Salamat sa inyong pasensya.',
+					],
+				},
+			},
+		},
 		help: {
 			title: 'Paano ito gumagana',
 			introHeading: 'Lottery na ito, hindi paunahan.',
@@ -3616,6 +3701,23 @@ export const translations = {
 			standbyScan: 'Danh sách chờ: quét mã để tham gia',
 			standbyNotOpen: 'Danh sách chờ sẽ mở sau khi xổ số',
 		},
+		closureNotice: {
+			heading: 'Chợ Đóng Cửa',
+			moreInformation: 'Thêm Thông Tin',
+			pageTitle: 'Các Ngày Chợ Đóng Cửa',
+			daysHeading: 'Đóng cửa vào',
+			otherMarketsHeading: 'Những Nơi Khác Để Nhận Thực Phẩm',
+			reasons: {
+				general: {
+					summary: 'Không có đăng ký và không có mua sắm vào những ngày này.',
+					details: [
+						'Việc đăng ký sẽ không mở vào những ngày này và sẽ không có chợ. Xin đừng đến.',
+						'Xin chia sẻ thông tin này với bạn bè và gia đình đang mua sắm cùng chúng tôi.',
+						'Chúng tôi xin lỗi vì sự bất tiện. Cảm ơn sự kiên nhẫn của quý vị.',
+					],
+				},
+			},
+		},
 		help: {
 			title: 'Cách thức hoạt động',
 			introHeading: 'Giờ là xổ số, không phải chạy đua.',
@@ -4196,6 +4298,23 @@ export const translations = {
 			fullscreen: '全屏',
 			standbyScan: '候补名单：扫码加入',
 			standbyNotOpen: '抽签后候补名单开放',
+		},
+		closureNotice: {
+			heading: '市场关闭',
+			moreInformation: '更多信息',
+			pageTitle: '市场关闭日期',
+			daysHeading: '关闭日期',
+			otherMarketsHeading: '其他获取食物的地方',
+			reasons: {
+				general: {
+					summary: '这些日子不开放登记，也不开放购物。',
+					details: [
+						'这些日子不会开放登记，也没有市场。请不要前来。',
+						'请转告在我们这里购物的亲友。',
+						'给您带来不便，我们深表歉意。感谢您的耐心。',
+					],
+				},
+			},
 		},
 		help: {
 			title: '使用说明',
@@ -4788,6 +4907,23 @@ export const translations = {
 			fullscreen: 'ملء الشاشة',
 			standbyScan: 'قائمة الانتظار: امسح الرمز للانضمام',
 			standbyNotOpen: 'تُفتح قائمة الانتظار بعد سحب القرعة',
+		},
+		closureNotice: {
+			heading: 'السوق مغلق',
+			moreInformation: 'مزيد من المعلومات',
+			pageTitle: 'أيام إغلاق السوق',
+			daysHeading: 'مغلق يوم',
+			otherMarketsHeading: 'أماكن أخرى للحصول على الطعام',
+			reasons: {
+				general: {
+					summary: 'لا يوجد تسجيل ولا تسوق في هذه الأيام.',
+					details: [
+						'لن يُفتح التسجيل في هذه الأيام، ولن يُقام السوق. يُرجى عدم الحضور.',
+						'يُرجى مشاركة هذا مع الأصدقاء والعائلة الذين يتسوقون معنا.',
+						'نعتذر عن الإزعاج. شكرًا لصبركم.',
+					],
+				},
+			},
 		},
 		help: {
 			title: 'كيف يعمل',
@@ -5403,6 +5539,23 @@ export const translations = {
 			standbyScan: 'Liste d’attente : scannez pour vous inscrire',
 			standbyNotOpen: 'La liste d’attente ouvre après le tirage au sort',
 		},
+		closureNotice: {
+			heading: 'Marché fermé',
+			moreInformation: 'Plus d’informations',
+			pageTitle: 'Fermetures du marché',
+			daysHeading: 'Fermé le',
+			otherMarketsHeading: 'Autres endroits pour obtenir de la nourriture',
+			reasons: {
+				general: {
+					summary: 'Il n’y a ni inscription ni achats ces jours-là.',
+					details: [
+						'L’inscription n’ouvrira pas ces jours-là et il n’y aura pas de marché. Merci de ne pas vous déplacer.',
+						'Merci de partager cette information avec vos amis et votre famille qui font leurs courses chez nous.',
+						'Nous nous excusons pour la gêne occasionnée. Merci de votre patience.',
+					],
+				},
+			},
+		},
 		help: {
 			title: 'Comment ça marche',
 			introHeading: 'C’est un tirage au sort, pas une course.',
@@ -6011,6 +6164,23 @@ export const translations = {
 			standbyScan: 'Lista de espera: escaneie para entrar',
 			standbyNotOpen: 'A lista de espera abre depois do sorteio',
 		},
+		closureNotice: {
+			heading: 'Mercado Fechado',
+			moreInformation: 'Mais Informações',
+			pageTitle: 'Fechamentos do Mercado',
+			daysHeading: 'Fechado em',
+			otherMarketsHeading: 'Outros Lugares para Conseguir Comida',
+			reasons: {
+				general: {
+					summary: 'Não haverá inscrição nem compras nesses dias.',
+					details: [
+						'A inscrição não abrirá nesses dias e não haverá mercado. Por favor, não venha.',
+						'Por favor, compartilhe isto com amigos e familiares que fazem compras conosco.',
+						'Pedimos desculpas pelo transtorno. Obrigado pela sua paciência.',
+					],
+				},
+			},
+		},
 		help: {
 			title: 'Como funciona',
 			introHeading: 'Agora é um sorteio, não uma corrida.',
@@ -6614,6 +6784,23 @@ export const translations = {
 			fullscreen: 'Полный экран',
 			standbyScan: 'Лист ожидания: отсканируйте, чтобы записаться',
 			standbyNotOpen: 'Лист ожидания откроется после жеребьёвки',
+		},
+		closureNotice: {
+			heading: 'Рынок закрыт',
+			moreInformation: 'Подробнее',
+			pageTitle: 'Дни закрытия рынка',
+			daysHeading: 'Закрыт',
+			otherMarketsHeading: 'Другие места, где можно получить продукты',
+			reasons: {
+				general: {
+					summary: 'В эти дни нет регистрации и нет покупок.',
+					details: [
+						'В эти дни регистрация не откроется и рынка не будет. Пожалуйста, не приезжайте.',
+						'Пожалуйста, расскажите об этом друзьям и родным, которые делают покупки у нас.',
+						'Приносим извинения за неудобства. Спасибо за ваше терпение.',
+					],
+				},
+			},
 		},
 		help: {
 			title: 'Как это работает',

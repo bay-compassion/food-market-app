@@ -1,5 +1,6 @@
 import { App } from './App';
 import { AppErrorPage } from './components/app-error/AppErrorPage';
+import { closureDetailsPath } from './components/closure-notice/closure-details-path';
 import { GuestView } from './components/guest-view/GuestView';
 import { QrCodeView } from './components/QrCodeView';
 import { ClaimView } from './components/routes/ClaimView';
@@ -61,6 +62,14 @@ export const router = createInstrumentedBrowserRouter([
 						path: '/help',
 						lazy: async () => ({
 							Component: (await import('./components/help/HelpPage')).HelpPage,
+						}),
+					},
+					{
+						// Linked from the home screen's notice whenever the market is closed on a Saturday ahead.
+						path: closureDetailsPath,
+						lazy: async () => ({
+							Component: (await import('./components/closure-notice/ClosureDetailsPage'))
+								.ClosureDetailsPage,
 						}),
 					},
 					{
