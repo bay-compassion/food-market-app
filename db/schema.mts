@@ -28,6 +28,11 @@ import {
 	type RaceEthnicityCode,
 } from '../src/models/race-ethnicity.js';
 import type { AgeRange } from '../src/services/ageRanges.js';
+import {
+	guestDeviceSources,
+	type GuestDeviceSource,
+	userAgentMaxLength,
+} from '../src/services/guest-devices.js';
 import type { SessionStatus } from '../src/services/sessionStateMachine.js';
 import type {
 	VisitEventActor,
@@ -416,6 +421,43 @@ export const guestNotes = pgTable(
 			sql`char_length(${table.body}) <= ${sql.raw(String(GuestNote.bodyMaxLength))}`,
 		),
 		check('guest_notes_text_body_check', sql`${table.kind} <> 'text' OR ${table.body} IS NOT NULL`),
+	],
+);
+
+/**
+ * Which browsers have held which guest records: one row per guest and install ID, written whenever a
+ * guest's own phone registers, signs up, or claims a record. It is how two records left by one
+ * browser that lost its data, or one guest's several browsers, are told apart. The install ID names a
+ * browser, not a person, and is not a credential; deleting the guest deletes these rows.
+ */
+export const guestDevices = pgTable(
+	'guest_devices',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		guestId: uuid('guest_id')
+			.notNull()
+			.references(() => guests.id, { onDelete: 'cascade' }),
+		installId: uuid('install_id').notNull(),
+		/** How this browser first came to hold the record. */
+		firstSource: text('first_source').$type<GuestDeviceSource>().notNull(),
+		/** The browser's user-agent string as of its latest visit, cut to `userAgentMaxLength`. */
+		userAgent: text('user_agent'),
+		/** How many times this browser has registered, signed up, or claimed for this guest. */
+		uses: integer('uses').notNull().default(1),
+		firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
+		lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+	},
+	(table) => [
+		uniqueIndex('guest_devices_guest_install_idx').on(table.guestId, table.installId),
+		index('guest_devices_install_idx').on(table.installId),
+		check(
+			'guest_devices_first_source_check',
+			sql`${table.firstSource} IN (${sql.raw(guestDeviceSources.map((source) => `'${source}'`).join(', '))})`,
+		),
+		check(
+			'guest_devices_user_agent_check',
+			sql`char_length(${table.userAgent}) <= ${sql.raw(String(userAgentMaxLength))}`,
+		),
 	],
 );
 

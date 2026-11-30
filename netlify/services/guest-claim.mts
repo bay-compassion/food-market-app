@@ -6,6 +6,7 @@ import type { VisitStatus } from '../../src/services/visitStateMachine.js';
 import { getLogger } from '../lib/logging.mjs';
 import { tracedQuery } from '../lib/sentry.mjs';
 import { currentMarketVisitForGuest } from './current-visit.mjs';
+import type { GuestDevice } from './guest-devices.mjs';
 import {
 	hashClaimToken,
 	issueClaimToken,
@@ -119,7 +120,14 @@ export async function issueGuestClaim(
  */
 export async function redeemGuestClaim(
 	token: string,
-	now = new Date(),
+	{
+		now = new Date(),
+		device: browser = null,
+	}: {
+		now?: Date;
+		/** The phone redeeming the code, recorded against the guest it now holds (see `GuestDevice`). */
+		device?: GuestDevice | null;
+	} = {},
 ): Promise<RedeemedGuestClaim | null> {
 	return tracedQuery('guest_claim.redeem', () =>
 		db.transaction(async (tx) => {
@@ -166,6 +174,8 @@ export async function redeemGuestClaim(
 			if (!identity) {
 				return null;
 			}
+
+			await browser?.recordFor(tx, claim.guestId, 'claim');
 
 			getLogger().info({
 				message: 'guest_claim.redeemed',

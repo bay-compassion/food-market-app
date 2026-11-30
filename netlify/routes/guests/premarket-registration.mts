@@ -5,6 +5,7 @@ import {
 	methodNotAllowed,
 	routeHandler,
 } from '../../lib/http.mjs';
+import { GuestDevice } from '../../services/guest-devices.mjs';
 import { registerGuest, validateSubmission } from '../../services/guestRegistration.mjs';
 import { currentPremarket } from '../../services/premarket-session.mjs';
 import { guestActor } from '../../services/visit-events.mjs';
@@ -46,7 +47,7 @@ premarketRegistrationRoutes.post('/api/premarket-registration', async (context) 
 	const result = await registerGuest(
 		{ ...validation.data, marketEventId: session.marketEventId },
 		guestActor,
-		{ premarket: true },
+		{ premarket: true, device: GuestDevice.fromRequest(context.req.raw) },
 	);
 
 	// The phone never named the session, so it is told which one its visit token belongs to.

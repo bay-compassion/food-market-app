@@ -7,6 +7,7 @@ import {
 	methodNotAllowed,
 	routeHandler,
 } from '../../lib/http.mjs';
+import { GuestDevice } from '../../services/guest-devices.mjs';
 import { registerGuest, validateSubmission } from '../../services/guestRegistration.mjs';
 import { issueStandbyTicket } from '../../services/standby.mjs';
 import { guestActor } from '../../services/visit-events.mjs';
@@ -67,6 +68,7 @@ standbyRegistrationRoutes.post('/api/standby-registration', async (context) => {
 
 	const result = await registerGuest(validation.data, guestActor, {
 		standbyTicket: held.data.ticket,
+		device: GuestDevice.fromRequest(context.req.raw),
 	});
 
 	return result.ok

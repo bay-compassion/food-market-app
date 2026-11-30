@@ -8,6 +8,7 @@ import {
 	routeHandler,
 } from '../../lib/http.mjs';
 import { redeemGuestClaim } from '../../services/guest-claim.mjs';
+import { GuestDevice } from '../../services/guest-devices.mjs';
 
 const redeemSchema = z.object({ token: z.string().trim().min(32).max(200) });
 
@@ -20,7 +21,9 @@ guestClaimRoutes.post('/api/guest-claim', async (context) => {
 		return jsonError('Please provide a valid code.');
 	}
 
-	const claimed = await redeemGuestClaim(redeem.data.token);
+	const claimed = await redeemGuestClaim(redeem.data.token, {
+		device: GuestDevice.fromRequest(context.req.raw),
+	});
 
 	// Unknown, expired, and already-used codes answer identically, so the endpoint reveals nothing.
 	return claimed
