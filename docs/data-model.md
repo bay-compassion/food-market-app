@@ -1,4 +1,4 @@
-<!-- diagram-sources: db/schema.mts=030a21497b68 -->
+<!-- diagram-sources: db/schema.mts=32f8b6121c02 -->
 
 # Database structure
 
@@ -30,6 +30,7 @@ erDiagram
     guests ||--o| sms_subscriptions : "consents"
     guests ||--o| sms_opt_outs : "records STOP"
     guests ||--o| guest_claims : "awaits a phone"
+    guests ||--o{ guest_claim_events : "was handed to a phone"
     visits ||--o{ notification_deliveries : "queues"
     visits ||--o{ visit_events : "records"
     guests ||--o{ lottery_odds_changes : "has odds set by"
@@ -266,6 +267,18 @@ erDiagram
         timestamptz expires_at "fifteen minutes after it was issued"
         timestamptz created_at
     }
+
+    guest_claim_events {
+        uuid id PK
+        uuid guest_id FK "cascade delete"
+        text kind "issued | redeemed"
+        boolean replaced_device "whether a phone already held the record"
+        text authority "nullable; worker | manager, for an issued code"
+        text actor_id "nullable; the issuing worker's Auth0 subject"
+        text actor_name "nullable; the worker's name at the time"
+        text install_id "nullable; the browser that asked, indexed"
+        timestamptz created_at
+    }
 ```
 
 A few things the diagram can't show on its own:
@@ -312,6 +325,11 @@ A few things the diagram can't show on its own:
   their visit in the current session a fresh `access_token_hash`, and deletes the row, all in one
   transaction. An expired, unredeemed row is harmless — it holds only a hash — and goes when the
   guest does.
+- **`guest_claim_events` is the trail `guest_claims` cannot keep.** One row when a worker issues a
+  code (who, under which authority, from which browser) and one when a phone redeems it (that
+  phone's install ID), each written in the same transaction as the change. Redeeming a code is the
+  only way a phone takes over an existing guest record, so these rows answer "why is this person's
+  name on that phone?". Append-only; it goes when the guest does.
 - **`guests.fake` records synthetic-data provenance.** The fake-data seed and Dev Mode scenario
   loader set it explicitly; ordinary registrations default to `false`. SMS deliveries for a fake
   guest are recorded as skipped before the Twilio transport is called. Phone-number patterns are
@@ -325,7 +343,8 @@ A few things the diagram can't show on its own:
   `sms_subscriptions` row; an inbound START removes the opt-out row directly.
 - **Only `market_events → registration_questions`, `visits → push_subscriptions`,
   `visits → notification_deliveries`, `visits → visit_events`, `guests → sms_subscriptions`,
-  `guests → sms_opt_outs`, `guests → guest_claims`, `guests → lottery_odds_changes`,
+  `guests → sms_opt_outs`, `guests → guest_claims`, `guests → guest_claim_events`,
+  `guests → lottery_odds_changes`,
   `guests → guest_notes`, and `market_events → lottery_odds_changes` cascade on delete.**
   `market_events → guest_notes` sets the note's session to null instead, so deleting a test
   session never takes a kept guest's notes with it.

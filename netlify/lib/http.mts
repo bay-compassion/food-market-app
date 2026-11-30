@@ -51,6 +51,14 @@ export function methodNotAllowed(): Response {
 	return jsonError('Method not allowed', 405);
 }
 
+/** The browser's install ID from the app's header. Anyone can send the header, so only a
+ *  well-formed one is kept; see `isInstallId`. */
+export function requestInstallId(request: Request): string | null {
+	const sent = request.headers.get(INSTALL_ID_HEADER);
+
+	return isInstallId(sent) ? sent : null;
+}
+
 export function routeHandler<E extends Env>(app: Hono<E>, functionName = 'api') {
 	// Apply transport policy once, outside the nested feature routers. Netlify supplies HSTS.
 	const boundary = createRouter();
@@ -77,9 +85,7 @@ export function routeHandler<E extends Env>(app: Hono<E>, functionName = 'api') 
 	const paths = new Set(app.routes.map((route) => route.path));
 
 	return async (request: Request, invocation?: InvocationContext) => {
-		// Anyone can send the header, so only a well-formed install ID is kept; see `isInstallId`.
-		const sentInstallId = request.headers.get(INSTALL_ID_HEADER);
-		const installId = isInstallId(sentInstallId) ? sentInstallId : null;
+		const installId = requestInstallId(request);
 		const { log, requestId } = invocationLogger(functionName, invocation, installId);
 		const started = performance.now();
 		const path = new URL(request.url).pathname;

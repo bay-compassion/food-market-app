@@ -17,8 +17,19 @@ const justAdded = new Date(now.valueOf() - 60_000);
 const lastWeek = new Date(now.valueOf() - 7 * 24 * 60 * 60_000);
 const claimToken = 'claim-token-shown-as-a-qr-code-1234567890abcdef';
 const identity = { firstName: 'Ari', lastName: 'Guest', phone: '555-123-4567' };
-const worker = { authority: 'worker', actor: 'auth0|worker' } as const;
-const manager = { authority: 'manager', actor: 'auth0|manager' } as const;
+const worker = {
+	authority: 'worker',
+	actorId: 'auth0|worker',
+	actorName: 'Wren Worker',
+	installId: 'worker-laptop',
+} as const;
+const manager = {
+	authority: 'manager',
+	actorId: 'auth0|manager',
+	actorName: 'Mara Manager',
+	installId: 'manager-laptop',
+} as const;
+const phone = { installId: 'volunteer-phone' };
 
 /** The object a chained call like `db.update(table).set(...)` was built on, by call order. */
 function chainAt(method: 'insert' | 'update' | 'delete', index: number) {
@@ -33,7 +44,8 @@ describe('issueGuestClaim', () => {
 	it('stores only the hash of a fresh code that expires fifteen minutes from now', async () => {
 		// Arrange
 		queueResult([{ deviceTokenHash: null, createdAt: justAdded }]);
-		queueResult([]);
+		queueResult([]); // code stored
+		queueResult([]); // issue recorded
 
 		// Act
 		const result = await issueGuestClaim('guest-1', worker, now);
@@ -56,7 +68,8 @@ describe('issueGuestClaim', () => {
 	it('replaces an earlier outstanding code for the same guest', async () => {
 		// Arrange
 		queueResult([{ deviceTokenHash: null, createdAt: justAdded }]);
-		queueResult([]);
+		queueResult([]); // code stored
+		queueResult([]); // issue recorded
 
 		// Act
 		await issueGuestClaim('guest-1', worker, now);
@@ -98,7 +111,8 @@ describe('issueGuestClaim', () => {
 	it('lets a manager override a guest already on a phone, recording which phone it replaces', async () => {
 		// Arrange
 		queueResult([{ deviceTokenHash: 'their-current-phone', createdAt: lastWeek }]);
-		queueResult([]);
+		queueResult([]); // code stored
+		queueResult([]); // issue recorded
 
 		// Act
 		const result = await issueGuestClaim('guest-1', manager, now);
@@ -109,6 +123,29 @@ describe('issueGuestClaim', () => {
 			replacesDeviceTokenHash: 'their-current-phone',
 		});
 		expect(db.update).not.toHaveBeenCalled();
+	});
+
+	it('records who issued the code, from which browser, and whether it overrides a phone', async () => {
+		// Arrange
+		queueResult([{ deviceTokenHash: 'their-current-phone', createdAt: lastWeek }]);
+		queueResult([]); // code stored
+		queueResult([]); // issue recorded
+
+		// Act
+		await issueGuestClaim('guest-1', manager, now);
+
+		// Assert
+		expect(db.transaction).toHaveBeenCalledOnce();
+		expect(chainAt('insert', 1).values).toHaveBeenCalledWith({
+			guestId: 'guest-1',
+			kind: 'issued',
+			replacedDevice: true,
+			authority: 'manager',
+			actorId: 'auth0|manager',
+			actorName: 'Mara Manager',
+			installId: 'manager-laptop',
+			createdAt: now,
+		});
 	});
 
 	it('reports an unknown guest as not found', async () => {
@@ -130,13 +167,14 @@ describe('redeemGuestClaim', () => {
 		queueResult([{ id: 'claim-1', guestId: 'guest-1', replacesDeviceTokenHash: null }]);
 		queueResult([]); // claim deleted
 		queueResult([identity]);
+		queueResult([]); // handover recorded
 		queueResult([{ id: 'event-1' }]);
 		queueResult([{ id: 'visit-1', marketEventId: 'event-1', status: 'waiting' }]);
 		queueResult([]); // visit re-keyed
 		queueResult([]); // the visit's old push subscription dropped
 
 		// Act
-		const claimed = await redeemGuestClaim(claimToken, now);
+		const claimed = await redeemGuestClaim(claimToken, phone, now);
 
 		// Assert
 		expect(claimed).toMatchObject({
@@ -158,10 +196,11 @@ describe('redeemGuestClaim', () => {
 		queueResult([{ id: 'claim-1', guestId: 'guest-1', replacesDeviceTokenHash: null }]);
 		queueResult([]);
 		queueResult([identity]);
+		queueResult([]); // handover recorded
 		queueResult([]); // no session that has not ended
 
 		// Act
-		const claimed = await redeemGuestClaim(claimToken, now);
+		const claimed = await redeemGuestClaim(claimToken, phone, now);
 
 		// Assert
 		expect(claimed).toMatchObject({ identity, visit: null });
@@ -175,15 +214,23 @@ describe('redeemGuestClaim', () => {
 		]);
 		queueResult([]);
 		queueResult([identity]);
+		queueResult([]); // handover recorded
 		queueResult([]);
 
 		// Act
-		const claimed = await redeemGuestClaim(claimToken, now);
+		const claimed = await redeemGuestClaim(claimToken, phone, now);
 
 		// Assert
 		expect(claimed).toMatchObject({ identity });
 		expect(chainAt('update', 0).set).toHaveBeenCalledWith({
 			deviceTokenHash: hashDeviceToken(claimed!.deviceToken),
+		});
+		expect(chainAt('insert', 0).values).toHaveBeenCalledWith({
+			guestId: 'guest-1',
+			kind: 'redeemed',
+			replacedDevice: true,
+			installId: 'volunteer-phone',
+			createdAt: now,
 		});
 	});
 
@@ -192,7 +239,7 @@ describe('redeemGuestClaim', () => {
 		queueResult([]);
 
 		// Act
-		const claimed = await redeemGuestClaim(claimToken, now);
+		const claimed = await redeemGuestClaim(claimToken, phone, now);
 
 		// Assert
 		expect(claimed).toBeNull();
@@ -207,10 +254,11 @@ describe('redeemGuestClaim', () => {
 		queueResult([]); // the device credential no longer matched what the code was issued against
 
 		// Act
-		const claimed = await redeemGuestClaim(claimToken, now);
+		const claimed = await redeemGuestClaim(claimToken, phone, now);
 
 		// Assert
 		expect(claimed).toBeNull();
 		expect(db.update).toHaveBeenCalledOnce();
+		expect(db.insert).not.toHaveBeenCalled();
 	});
 });

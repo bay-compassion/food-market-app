@@ -5,6 +5,7 @@ import {
 	jsonBody,
 	jsonError,
 	methodNotAllowed,
+	requestInstallId,
 	routeHandler,
 } from '../../lib/http.mjs';
 import { redeemGuestClaim } from '../../services/guest-claim.mjs';
@@ -20,7 +21,9 @@ guestClaimRoutes.post('/api/guest-claim', async (context) => {
 		return jsonError('Please provide a valid code.');
 	}
 
-	const claimed = await redeemGuestClaim(redeem.data.token);
+	const claimed = await redeemGuestClaim(redeem.data.token, {
+		installId: requestInstallId(context.req.raw),
+	});
 
 	// Unknown, expired, and already-used codes answer identically, so the endpoint reveals nothing.
 	return claimed

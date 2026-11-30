@@ -3,6 +3,7 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 
 import type { db as appDatabase } from '../../db/index.mjs';
 import {
+	guestClaimEvents,
 	guestClaims,
 	guestNotes,
 	guests,
@@ -133,6 +134,7 @@ export class GuestDeletion {
 			sms_subscriptions: await tally(smsSubscriptions, eq(smsSubscriptions.guestId, this.guestId)),
 			sms_opt_outs: await tally(smsOptOuts, eq(smsOptOuts.guestId, this.guestId)),
 			guest_claims: await tally(guestClaims, eq(guestClaims.guestId, this.guestId)),
+			guest_claim_events: await tally(guestClaimEvents, eq(guestClaimEvents.guestId, this.guestId)),
 			lottery_odds_changes: await tally(
 				lotteryOddsChanges,
 				eq(lotteryOddsChanges.guestId, this.guestId),

@@ -12,6 +12,7 @@ export const guestDataTables = [
 	'sms_subscriptions',
 	'sms_opt_outs',
 	'guest_claims',
+	'guest_claim_events',
 	'lottery_odds_changes',
 	'guest_notes',
 ] as const;

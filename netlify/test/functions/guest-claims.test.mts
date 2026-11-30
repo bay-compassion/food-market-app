@@ -72,7 +72,8 @@ describe('guest claims handler (admin: requires Auth0)', () => {
 		// Arrange
 		vi.mocked(requirePermission).mockResolvedValueOnce(null).mockResolvedValueOnce(forbidden);
 		queueResult([{ deviceTokenHash: null, createdAt: new Date() }]);
-		queueResult([]);
+		queueResult([]); // code stored
+		queueResult([]); // issue recorded
 
 		// Act
 		const response = await handler(request('POST', { guestId }));
@@ -110,7 +111,8 @@ describe('guest claims handler (admin: requires Auth0)', () => {
 		queueResult([
 			{ deviceTokenHash: 'their-phone', createdAt: new Date(Date.now() - 60 * 60_000) },
 		]);
-		queueResult([]);
+		queueResult([]); // code stored
+		queueResult([]); // issue recorded
 
 		// Act
 		const response = await handler(request('POST', { guestId }));

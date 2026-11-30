@@ -230,6 +230,42 @@ export const guestClaims = pgTable(
 	],
 );
 
+export type GuestClaimEventKind = 'issued' | 'redeemed';
+
+/**
+ * Which phone took a guest's record, when, and from whose code — the trail `guest_claims` cannot
+ * keep, since a code's row is deleted the moment it is redeemed. Redeeming a code is the only way a
+ * phone takes over an existing record (signing up always makes a new one), so this answers "why is
+ * this person's name on that phone?". Append-only; nothing updates or deletes a row except deleting
+ * the guest.
+ */
+export const guestClaimEvents = pgTable(
+	'guest_claim_events',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		guestId: uuid('guest_id')
+			.notNull()
+			.references(() => guests.id, { onDelete: 'cascade' }),
+		kind: text('kind').$type<GuestClaimEventKind>().notNull(),
+		/** Whether the code was issued against, or took the record from, a phone that held it. */
+		replacedDevice: boolean('replaced_device').notNull(),
+		/** For an issued code, whether a manager's override allowed it. Null for a redemption. */
+		authority: text('authority').$type<'worker' | 'manager'>(),
+		/** The issuing worker's Auth0 subject. Null for a redemption, which a guest's phone makes. */
+		actorId: text('actor_id'),
+		/** The worker's name as their sign-in gave it at the time, not looked up later. */
+		actorName: text('actor_name'),
+		/** The browser that made the request (`src/install-id.ts`), when it sent a well-formed one —
+		 *  for a redemption, the phone that now holds the record. Sentry tags events with it too. */
+		installId: text('install_id'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	},
+	(table) => [
+		index('guest_claim_events_guest_idx').on(table.guestId, table.createdAt),
+		index('guest_claim_events_install_idx').on(table.installId),
+	],
+);
+
 export const visits = pgTable(
 	'visits',
 	{
