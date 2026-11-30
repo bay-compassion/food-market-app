@@ -14,6 +14,7 @@ import { installId } from './install-id.ts';
 import { launchDarklySettings } from './launchdarkly-settings.ts';
 import { languages } from './locales.ts';
 import { LanguagePreference } from './models/language-preference.ts';
+import { BrowserInstallEnvironment } from './pwa/install-environment.ts';
 import { sentrySettings } from './sentry-settings.ts';
 
 /**
@@ -87,6 +88,9 @@ function initializeSentry() {
 				...arrivalAttribution?.tags,
 				...languagePreference.tags,
 				install_id: installId(),
+				// A home-screen app keeps its own storage, apart from the browser tab it was added from,
+				// so whether a page load came from one is part of telling where a guest's data went.
+				display_mode: new BrowserInstallEnvironment().isStandalone ? 'standalone' : 'browser',
 			},
 		},
 	});

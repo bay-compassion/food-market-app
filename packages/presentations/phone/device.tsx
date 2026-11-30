@@ -257,7 +257,7 @@ export class PhoneDevice implements PhoneHandle {
 				MARKET_ID,
 			);
 		} else if (!scene.visit && visit.currentVisit) {
-			visit.reset();
+			visit.reset('new_session');
 
 			return;
 		}
