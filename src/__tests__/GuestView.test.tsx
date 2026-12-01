@@ -54,9 +54,11 @@ function fetchRespondingWith(handlers: {
 
 			return Promise.resolve(
 				result === undefined
-					? { ok: false, json: () => Promise.resolve({}) }
+					? // What the server answers for a token that names no visit.
+						{ ok: false, status: 401, json: () => Promise.resolve({}) }
 					: {
 							ok: true,
+							status: 200,
 							json: () => Promise.resolve({ marketEventId: 'event-1', ...Object(result) }),
 						},
 			);

@@ -610,6 +610,24 @@ describe('registerGuest happy paths', () => {
 		expect(insertedVisit()?.normalizedPhone).toBe('+15551234567');
 	});
 
+	it('records the browser a self registration came from against its guest', async () => {
+		// Arrange
+		queueResult([openEvent]);
+		queueResult([]); // no registration questions
+		queueResult([openEvent]); // locked event eligibility recheck
+		queueResult([{ id: 'guest-1', firstName: 'Ari' }]); // insert guests
+		queueResult([{ id: 'visit-1', status: 'registered' }]); // insert visits
+		const submission = parseSubmission(selfSubmission())!;
+		const device = { recordFor: vi.fn().mockResolvedValue(undefined) };
+
+		// Act
+		const result = await registerGuest(submission, { kind: 'guest' }, { device: device as never });
+
+		// Assert
+		expect(result.ok).toBe(true);
+		expect(device.recordFor).toHaveBeenCalledExactlyOnceWith(db, 'guest-1', 'registration');
+	});
+
 	it("saves a new guest's answer and tells their phone it was answered", async () => {
 		// Arrange
 		queueResult([openEvent]);

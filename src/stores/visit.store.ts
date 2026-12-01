@@ -7,6 +7,7 @@ import { LateArrival } from '../models/late-arrival';
 import { NowCalling } from '../models/now-calling';
 import { QueueNumber } from '../models/queue-number';
 import { SaturdayProgress } from '../models/saturday-progress';
+import { reportVisitTokenEvent, type VisitTokenEvent } from '../sentry-visit.ts';
 import {
 	cancelCurrentVisit,
 	type CurrentVisit,
@@ -23,7 +24,12 @@ export type VisitStoreOptions = {
 	lookupCurrentVisit?: typeof fetchCurrentVisit;
 	cancelVisit?: typeof cancelCurrentVisit;
 	refreshIntervalMs?: number;
+	/** Where drops and failed lookups of the visit token are reported; Sentry by default. */
+	reportTokenEvent?: (event: VisitTokenEvent) => void;
 };
+
+/** Why a token is dropped without the server having refused it. */
+export type VisitResetCause = 'new_session' | 'claimed';
 
 type VisitStoreRoot = {
 	session: { readonly currentState: SessionOverview | null };
@@ -48,6 +54,9 @@ export class VisitStore {
 	private readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 	private readonly lookupCurrentVisit: typeof fetchCurrentVisit;
 	private readonly cancelRequest: typeof cancelCurrentVisit;
+	private readonly reportTokenEvent: (event: VisitTokenEvent) => void;
+	/** HTTP statuses already reported as a failed lookup, so an outage is one event per phone. */
+	private readonly reportedLookupFailures = new Set<number>();
 
 	private disposers = new Set<IReactionDisposer>();
 
@@ -159,6 +168,7 @@ export class VisitStore {
 		this.refreshIntervalMs = options.refreshIntervalMs ?? defaultRefreshIntervalMs;
 		this.lookupCurrentVisit = options.lookupCurrentVisit ?? fetchCurrentVisit;
 		this.cancelRequest = options.cancelVisit ?? cancelCurrentVisit;
+		this.reportTokenEvent = options.reportTokenEvent ?? reportVisitTokenEvent;
 		this._visitToken = this.storage.getItem(visitTokenStorageKey);
 
 		this.disposers.add(
@@ -178,7 +188,7 @@ export class VisitStore {
 					}
 
 					if (marketEventId !== visitMarketEventId) {
-						this.reset();
+						this.reset('new_session');
 					}
 				},
 			),
@@ -188,6 +198,8 @@ export class VisitStore {
 			storage: false,
 			lookupCurrentVisit: false,
 			cancelRequest: false,
+			reportTokenEvent: false,
+			reportedLookupFailures: false,
 			refreshIntervalMs: false,
 			refreshTimer: false,
 			refreshRequest: false,
@@ -206,7 +218,12 @@ export class VisitStore {
 		this.disposers.clear();
 	}
 
-	reset() {
+	/** Throws away this phone's visit token. `cause` is reported, since the number goes with it. */
+	reset(cause: VisitResetCause) {
+		if (this._visitToken) {
+			this.reportDrop(cause);
+		}
+
 		this.storage.removeItem(visitTokenStorageKey);
 		this._visitToken = null;
 		this._currentVisit = null;
@@ -279,9 +296,18 @@ export class VisitStore {
 
 		if (!lookup.found) {
 			if (lookup.reason === 'unreachable') {
-				// Keep registration available if status refresh is temporarily unavailable.
+				// Keep the token: only a 401 or 410 says the visit is gone, and a dropped token cannot be
+				// recovered once registration closes. The next scheduled refresh tries again.
+				if (lookup.status !== null && !this.reportedLookupFailures.has(lookup.status)) {
+					this.reportedLookupFailures.add(lookup.status);
+					this.reportTokenEvent({ kind: 'lookup_failed', httpStatus: lookup.status });
+				}
+
+				this.scheduleRefresh();
+
 				return;
 			}
+			this.reportDrop(lookup.status === 410 ? 'session_ended' : 'not_recognized');
 			this.storage.removeItem(visitTokenStorageKey);
 			runInAction(() => {
 				this._visitToken = null;
@@ -295,6 +321,15 @@ export class VisitStore {
 			this._currentVisit = lookup.visit;
 		});
 		this.scheduleRefresh();
+	}
+
+	/** Reports the token about to be thrown away, with the status of the visit it held, if known. */
+	private reportDrop(cause: Extract<VisitTokenEvent, { kind: 'dropped' }>['cause']): void {
+		this.reportTokenEvent({
+			kind: 'dropped',
+			cause,
+			visitStatus: this._currentVisit?.status ?? null,
+		});
 	}
 
 	/**

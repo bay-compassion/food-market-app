@@ -5,10 +5,10 @@ import {
 	jsonBody,
 	jsonError,
 	methodNotAllowed,
-	requestInstallId,
 	routeHandler,
 } from '../../lib/http.mjs';
 import { redeemGuestClaim } from '../../services/guest-claim.mjs';
+import { GuestDevice } from '../../services/guest-devices.mjs';
 
 const redeemSchema = z.object({ token: z.string().trim().min(32).max(200) });
 
@@ -22,7 +22,7 @@ guestClaimRoutes.post('/api/guest-claim', async (context) => {
 	}
 
 	const claimed = await redeemGuestClaim(redeem.data.token, {
-		installId: requestInstallId(context.req.raw),
+		device: GuestDevice.fromRequest(context.req.raw),
 	});
 
 	// Unknown, expired, and already-used codes answer identically, so the endpoint reveals nothing.

@@ -3,8 +3,9 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 
 import type { db as appDatabase } from '../../db/index.mjs';
 import {
-	guestClaimEvents,
+	guestClaimIssuances,
 	guestClaims,
+	guestDevices,
 	guestNotes,
 	guests,
 	lotteryOddsChanges,
@@ -64,7 +65,8 @@ export class GuestDeletion {
 	 *
 	 * `visits` is the only table that does not cascade from `guests`, so its rows go first; that
 	 * cascades to each visit's events, notifications and push subscription, and deleting the guest
-	 * then cascades to their text consent, opt-outs, phone-transfer codes, odds changes and staff notes.
+	 * then cascades to their text consent, opt-outs, phone-transfer codes, odds changes, staff notes and
+	 * the browsers recorded as holding their record.
 	 */
 	async delete(typedPhone: string): Promise<GuestDeletionResult> {
 		return this.database.transaction(async (tx) => {
@@ -134,12 +136,16 @@ export class GuestDeletion {
 			sms_subscriptions: await tally(smsSubscriptions, eq(smsSubscriptions.guestId, this.guestId)),
 			sms_opt_outs: await tally(smsOptOuts, eq(smsOptOuts.guestId, this.guestId)),
 			guest_claims: await tally(guestClaims, eq(guestClaims.guestId, this.guestId)),
-			guest_claim_events: await tally(guestClaimEvents, eq(guestClaimEvents.guestId, this.guestId)),
+			guest_claim_issuances: await tally(
+				guestClaimIssuances,
+				eq(guestClaimIssuances.guestId, this.guestId),
+			),
 			lottery_odds_changes: await tally(
 				lotteryOddsChanges,
 				eq(lotteryOddsChanges.guestId, this.guestId),
 			),
 			guest_notes: await tally(guestNotes, eq(guestNotes.guestId, this.guestId)),
+			guest_devices: await tally(guestDevices, eq(guestDevices.guestId, this.guestId)),
 		};
 		const [openVisit] = await database
 			.select({ id: visits.id })

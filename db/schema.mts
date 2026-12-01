@@ -28,6 +28,11 @@ import {
 	type RaceEthnicityCode,
 } from '../src/models/race-ethnicity.js';
 import type { AgeRange } from '../src/services/ageRanges.js';
+import {
+	guestDeviceSources,
+	type GuestDeviceSource,
+	userAgentMaxLength,
+} from '../src/services/guest-devices.js';
 import type { SessionStatus } from '../src/services/sessionStateMachine.js';
 import type {
 	VisitEventActor,
@@ -230,39 +235,38 @@ export const guestClaims = pgTable(
 	],
 );
 
-export type GuestClaimEventKind = 'issued' | 'redeemed';
-
 /**
- * Which phone took a guest's record, when, and from whose code — the trail `guest_claims` cannot
- * keep, since a code's row is deleted the moment it is redeemed. Redeeming a code is the only way a
- * phone takes over an existing record (signing up always makes a new one), so this answers "why is
- * this person's name on that phone?". Append-only; nothing updates or deletes a row except deleting
- * the guest.
+ * Every claim code a worker has issued: who, under which authority, from which browser, and whether
+ * it was a manager's override that takes the record from a phone already holding it. `guest_claims`
+ * cannot keep this, since a code's row is replaced by the next one and deleted once redeemed. The
+ * phone that redeems a code is recorded in `guest_devices` (`first_source = 'claim'`). Append-only;
+ * nothing updates or deletes a row except deleting the guest.
  */
-export const guestClaimEvents = pgTable(
-	'guest_claim_events',
+export const guestClaimIssuances = pgTable(
+	'guest_claim_issuances',
 	{
 		id: uuid('id').defaultRandom().primaryKey(),
 		guestId: uuid('guest_id')
 			.notNull()
 			.references(() => guests.id, { onDelete: 'cascade' }),
-		kind: text('kind').$type<GuestClaimEventKind>().notNull(),
-		/** Whether the code was issued against, or took the record from, a phone that held it. */
-		replacedDevice: boolean('replaced_device').notNull(),
-		/** For an issued code, whether a manager's override allowed it. Null for a redemption. */
-		authority: text('authority').$type<'worker' | 'manager'>(),
-		/** The issuing worker's Auth0 subject. Null for a redemption, which a guest's phone makes. */
+		/** A worker's code for a guest just added, or a manager's override for any guest. */
+		authority: text('authority').$type<'worker' | 'manager'>().notNull(),
+		/** Whether a phone held the record when the code was issued, so redeeming it takes it away. */
+		replacesDevice: boolean('replaces_device').notNull(),
+		/** The worker's Auth0 subject. Null only for a token without one. */
 		actorId: text('actor_id'),
 		/** The worker's name as their sign-in gave it at the time, not looked up later. */
 		actorName: text('actor_name'),
-		/** The browser that made the request (`src/install-id.ts`), when it sent a well-formed one —
-		 *  for a redemption, the phone that now holds the record. Sentry tags events with it too. */
-		installId: text('install_id'),
+		/** The worker's browser (`src/install-id.ts`), when it sent a well-formed install ID. */
+		installId: uuid('install_id'),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 	},
 	(table) => [
-		index('guest_claim_events_guest_idx').on(table.guestId, table.createdAt),
-		index('guest_claim_events_install_idx').on(table.installId),
+		index('guest_claim_issuances_guest_idx').on(table.guestId, table.createdAt),
+		check(
+			'guest_claim_issuances_authority_check',
+			sql`${table.authority} IN ('worker', 'manager')`,
+		),
 	],
 );
 
@@ -452,6 +456,43 @@ export const guestNotes = pgTable(
 			sql`char_length(${table.body}) <= ${sql.raw(String(GuestNote.bodyMaxLength))}`,
 		),
 		check('guest_notes_text_body_check', sql`${table.kind} <> 'text' OR ${table.body} IS NOT NULL`),
+	],
+);
+
+/**
+ * Which browsers have held which guest records: one row per guest and install ID, written whenever a
+ * guest's own phone registers, signs up, or claims a record. It is how two records left by one
+ * browser that lost its data, or one guest's several browsers, are told apart. The install ID names a
+ * browser, not a person, and is not a credential; deleting the guest deletes these rows.
+ */
+export const guestDevices = pgTable(
+	'guest_devices',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		guestId: uuid('guest_id')
+			.notNull()
+			.references(() => guests.id, { onDelete: 'cascade' }),
+		installId: uuid('install_id').notNull(),
+		/** How this browser first came to hold the record. */
+		firstSource: text('first_source').$type<GuestDeviceSource>().notNull(),
+		/** The browser's user-agent string as of its latest visit, cut to `userAgentMaxLength`. */
+		userAgent: text('user_agent'),
+		/** How many times this browser has registered, signed up, or claimed for this guest. */
+		uses: integer('uses').notNull().default(1),
+		firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
+		lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+	},
+	(table) => [
+		uniqueIndex('guest_devices_guest_install_idx').on(table.guestId, table.installId),
+		index('guest_devices_install_idx').on(table.installId),
+		check(
+			'guest_devices_first_source_check',
+			sql`${table.firstSource} IN (${sql.raw(guestDeviceSources.map((source) => `'${source}'`).join(', '))})`,
+		),
+		check(
+			'guest_devices_user_agent_check',
+			sql`char_length(${table.userAgent}) <= ${sql.raw(String(userAgentMaxLength))}`,
+		),
 	],
 );
 

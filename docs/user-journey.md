@@ -1,4 +1,4 @@
-<!-- diagram-sources: src/App.tsx=6363ace2db8e, src/components/guest-view/GuestView.tsx=aa774ba416e7, src/components/routes/SignupView.tsx=1c07d6f24789, src/stores/guest.store.ts=003cdb0ce8ee, src/stores/registration.store.ts=0348d5067fe5, src/services/guestVisitApi.ts=7f21218c96bf, src/stores/visit.store.ts=c6c2a801d493, src/stores/root.store.ts=1f84973c8469, src/stores/market-session.store.ts=e720eb6b2c55, src/services/page-visibility-poller.ts=723686dcbca6, netlify/services/guest-information.mts=b00996f17b27, netlify/services/guestRegistration.mts=47009788ac44, netlify/routes/guests/guest-information.mts=965fe205abe3, netlify/routes/guests/lottery-registration.mts=788f06510a30, netlify/routes/guests/visit.mts=f944335b9808, netlify/routes/notifications/sms-subscription.mts=ae75f502e673, src/components/routes/ClaimView.tsx=b1b51dad524d, src/components/guest-view/identity/GuestClaimCard.tsx=69e4db8bdc17, src/stores/guest-claim.store.ts=16719fddc94b, netlify/services/guest-claim.mts=30feb7d57a3e, netlify/routes/guests/guest-claim.mts=7cfb57e8de20, src/components/premarket/PremarketPage.tsx=3b8e51502a43, src/stores/premarket-entry.store.ts=b02fa43fa33f, netlify/routes/guests/premarket-registration.mts=63c736a40935, src/components/guest-view/identity/GuestIdentityMenu.tsx=915e535d4cc2, src/components/ui/app-bar/AppBarMenu.tsx=791de5d1c4c3, src/components/guest-view/GuestVisitState.tsx=3df5aa71fcd2, src/components/guest-view/home-screen/HomeScreenOffer.tsx=c16731649706, src/components/hooks/use-home-screen-install-enabled.ts=2437fef0de4b, src/stores/pwa-install.store.ts=3d3a41ed7e7b, src/pwa/install-environment.ts=ad27bec13e49, src/pwa/home-screen-handoff.ts=ef2edb856809, public/manifest.webmanifest=28377ddc5af4 -->
+<!-- diagram-sources: src/App.tsx=6363ace2db8e, src/components/guest-view/GuestView.tsx=aa774ba416e7, src/components/routes/SignupView.tsx=1c07d6f24789, src/stores/guest.store.ts=003cdb0ce8ee, src/stores/registration.store.ts=0348d5067fe5, src/services/guestVisitApi.ts=3766156f29f1, src/stores/visit.store.ts=cca002158b4c, src/stores/root.store.ts=1f84973c8469, src/stores/market-session.store.ts=e720eb6b2c55, src/services/page-visibility-poller.ts=723686dcbca6, netlify/services/guest-information.mts=a24710bd9062, netlify/services/guestRegistration.mts=c8a11a11fd5c, netlify/routes/guests/guest-information.mts=ab76115e347e, netlify/routes/guests/lottery-registration.mts=f17577243ba5, netlify/routes/guests/visit.mts=f944335b9808, netlify/routes/notifications/sms-subscription.mts=ae75f502e673, src/components/routes/ClaimView.tsx=b1b51dad524d, src/components/guest-view/identity/GuestClaimCard.tsx=69e4db8bdc17, src/stores/guest-claim.store.ts=39b435cc1f12, netlify/services/guest-claim.mts=2a5168b7c828, netlify/routes/guests/guest-claim.mts=450a115743c2, src/components/premarket/PremarketPage.tsx=3b8e51502a43, src/stores/premarket-entry.store.ts=b02fa43fa33f, netlify/routes/guests/premarket-registration.mts=7b25efb4beec, src/components/guest-view/identity/GuestIdentityMenu.tsx=915e535d4cc2, src/components/ui/app-bar/AppBarMenu.tsx=791de5d1c4c3, src/components/guest-view/GuestVisitState.tsx=3df5aa71fcd2, src/components/guest-view/home-screen/HomeScreenOffer.tsx=c16731649706, src/components/hooks/use-home-screen-install-enabled.ts=2437fef0de4b, src/stores/pwa-install.store.ts=3d3a41ed7e7b, src/pwa/install-environment.ts=ad27bec13e49, src/pwa/home-screen-handoff.ts=ef2edb856809, public/manifest.webmanifest=28377ddc5af4 -->
 
 # Guest journey
 
@@ -188,7 +188,11 @@ visit when Safari creates a separate storage area. Unsupported browsers keep the
   resolve a delayed draw. The journey's transitions remain driven by the server.
 - **The visit token authorizes one visit.** Registering stores a token on the device
   (`bay-compassion.visit-token` in local storage); every later status check and the cancel action
-  authenticate with it. Clearing browser storage loses access to that visit.
+  authenticate with it. Clearing browser storage loses access to that visit. The store throws the
+  token away only when the server answers 401 (it names no visit) or 410 (its session has ended);
+  any other failed check keeps it and polling carries on, since the server keeps only the token's
+  hash and cannot hand it out again once registration closes. Each drop is reported to Sentry (see
+  "Lost numbers" in `docs/observability.md`).
 - **The guest domain owns a weaker, device-local credential.** `GuestStore` reads
   `bay-compassion.guest-device-token` from local storage and sends it on registration. The server
   stores only its hash. With no recognized token, the server creates a new guest, issues a fresh
@@ -199,6 +203,10 @@ visit when Safari creates a separate storage area. Unsupported browsers keep the
   that browser-local copy; it never retrieves a guest profile from the server — with the one
   exception of a worker's QR code, below. A legacy token with no local profile therefore shows no
   indicator until the guest registers again.
+- **Each of the guest's own registrations, sign-ups, and claims records the browser it came from.**
+  The server adds or updates a `guest_devices` row for the guest and the request's install ID, in
+  the same transaction, so a browser that lost its device token and signed up again can be traced
+  to both records. Nothing on the guest's screens changes.
 - **A worker's QR code puts a guest they added by hand onto the guest's own phone.** An admin-added
   guest has no device credential, and their visit's token was never handed out, so nothing on a
   phone can follow them. After a manual add, the admin feedback line offers "Show QR code for their

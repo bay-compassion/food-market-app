@@ -1,4 +1,4 @@
-<!-- diagram-sources: db/schema.mts=32f8b6121c02 -->
+<!-- diagram-sources: db/schema.mts=90cb206bb004 -->
 
 # Database structure
 
@@ -30,12 +30,13 @@ erDiagram
     guests ||--o| sms_subscriptions : "consents"
     guests ||--o| sms_opt_outs : "records STOP"
     guests ||--o| guest_claims : "awaits a phone"
-    guests ||--o{ guest_claim_events : "was handed to a phone"
+    guests ||--o{ guest_claim_issuances : "had codes issued by"
     visits ||--o{ notification_deliveries : "queues"
     visits ||--o{ visit_events : "records"
     guests ||--o{ lottery_odds_changes : "has odds set by"
     market_events |o--o{ lottery_odds_changes : "scopes"
     guests ||--o{ guest_notes : "has noted by staff"
+    guests ||--o{ guest_devices : "was held by"
     market_events |o--o{ guest_notes : "was open for"
     guest_note_categories |o--o{ guest_notes : "files"
 
@@ -259,6 +260,17 @@ erDiagram
         timestamptz created_at
     }
 
+    guest_devices {
+        uuid id PK
+        uuid guest_id FK "cascade delete; unique with install_id"
+        uuid install_id "the browser's own random ID; not a credential"
+        text first_source "registration | signup | claim"
+        text user_agent "nullable; as of the latest use, up to 512 characters"
+        integer uses
+        timestamptz first_seen_at
+        timestamptz last_seen_at
+    }
+
     guest_claims {
         uuid id PK
         uuid guest_id FK "unique; cascade delete"
@@ -268,15 +280,14 @@ erDiagram
         timestamptz created_at
     }
 
-    guest_claim_events {
+    guest_claim_issuances {
         uuid id PK
         uuid guest_id FK "cascade delete"
-        text kind "issued | redeemed"
-        boolean replaced_device "whether a phone already held the record"
-        text authority "nullable; worker | manager, for an issued code"
-        text actor_id "nullable; the issuing worker's Auth0 subject"
+        text authority "worker | manager"
+        boolean replaces_device "a phone held the record when it was issued"
+        text actor_id "nullable; the worker's Auth0 subject"
         text actor_name "nullable; the worker's name at the time"
-        text install_id "nullable; the browser that asked, indexed"
+        uuid install_id "nullable; the worker's browser"
         timestamptz created_at
     }
 ```
@@ -325,11 +336,20 @@ A few things the diagram can't show on its own:
   their visit in the current session a fresh `access_token_hash`, and deletes the row, all in one
   transaction. An expired, unredeemed row is harmless — it holds only a hash — and goes when the
   guest does.
-- **`guest_claim_events` is the trail `guest_claims` cannot keep.** One row when a worker issues a
-  code (who, under which authority, from which browser) and one when a phone redeems it (that
-  phone's install ID), each written in the same transaction as the change. Redeeming a code is the
-  only way a phone takes over an existing guest record, so these rows answer "why is this person's
-  name on that phone?". Append-only; it goes when the guest does.
+- **`guest_claim_issuances` keeps what `guest_claims` cannot: every code a worker issued.** One
+  row per code, written in the same transaction as the code, naming the worker, their authority,
+  their browser, and whether a manager's override will take the record from a phone that holds it.
+  The phone that redeems a code is recorded in `guest_devices` with `first_source = 'claim'`, so
+  the two together say who handed a record to which phone. Append-only; it goes when the guest does.
+- **`guest_devices` records which browsers have held which guest records.** A row is one guest
+  and one install ID — the random ID a browser makes for itself on first launch
+  (`src/install-id.ts`), which survives "Forget me" and is replaced only when the browser's site
+  data is cleared. It is written in the same transaction as a guest's own registration, sign-up,
+  or claim, never for a worker's request, which comes from the worker's device. Since a
+  `device_token_hash` belongs to one guest row, it cannot link two rows; this table can. Several
+  guests under one install ID are one browser that lost its device token, or a phone several people
+  share; several install IDs under one guest are one person's several browsers. Nothing reads it in
+  the app yet: it is there to be queried, and later to feed the warehouse's reconciliation.
 - **`guests.fake` records synthetic-data provenance.** The fake-data seed and Dev Mode scenario
   loader set it explicitly; ordinary registrations default to `false`. SMS deliveries for a fake
   guest are recorded as skipped before the Twilio transport is called. Phone-number patterns are
@@ -343,9 +363,10 @@ A few things the diagram can't show on its own:
   `sms_subscriptions` row; an inbound START removes the opt-out row directly.
 - **Only `market_events → registration_questions`, `visits → push_subscriptions`,
   `visits → notification_deliveries`, `visits → visit_events`, `guests → sms_subscriptions`,
-  `guests → sms_opt_outs`, `guests → guest_claims`, `guests → guest_claim_events`,
+  `guests → sms_opt_outs`, `guests → guest_claims`, `guests → guest_claim_issuances`,
   `guests → lottery_odds_changes`,
-  `guests → guest_notes`, and `market_events → lottery_odds_changes` cascade on delete.**
+  `guests → guest_notes`, `guests → guest_devices`, and `market_events → lottery_odds_changes`
+  cascade on delete.**
   `market_events → guest_notes` sets the note's session to null instead, so deleting a test
   session never takes a kept guest's notes with it.
   `visits` itself has plain references, so a guest or market event with visits can't simply be

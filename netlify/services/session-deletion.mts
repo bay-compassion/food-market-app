@@ -18,6 +18,7 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 
 import type { db as appDatabase } from '../../db/index.mjs';
 import {
+	guestDevices,
 	guestNotes,
 	guests,
 	householdServiceEntries,
@@ -304,6 +305,9 @@ export class SessionDeletion {
 			// Only a session-only guest's notes go, with the guest; a kept guest's stay, unfiled.
 			guest_notes: sessionOnlyIds.length
 				? await tally(guestNotes, inArray(guestNotes.guestId, sessionOnlyIds))
+				: 0,
+			guest_devices: sessionOnlyIds.length
+				? await tally(guestDevices, inArray(guestDevices.guestId, sessionOnlyIds))
 				: 0,
 		};
 

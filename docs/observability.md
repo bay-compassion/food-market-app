@@ -182,6 +182,31 @@ so it follows the device through any number of guests: on a shared phone, events
 after someone forgets their information carry the same install ID. Clearing the browser's site data
 is the only thing that replaces it.
 
+## Lost numbers
+
+A guest's number lives on their phone as the visit token, and the server keeps only its hash, so a
+token that is lost cannot be handed out again once registration closes. Three records tell where
+one went:
+
+- **`visit_token.dropped`** — a browser event each time the phone throws its token away, tagged
+  `visit_token_cause`: `not_recognized` (the server answered 401) and `claimed` (a worker's claim
+  code replaced it) are warnings; `session_ended` (410) and `new_session` are routine, reported as
+  info. `visit_status` is the visit's last known status. Only a 401 or a 410 drops a token; any
+  other failed lookup keeps it and polling carries on.
+- **`visit_token.lookup_failed`** — a browser event when a status check got any other error
+  answer, tagged `http_status`, at most once per status per page load. Netlify's own 502s and
+  timeouts never reach the server's Sentry, so this is the only place they show up.
+- **`guest_devices`** — a table, not telemetry, so it outlives Sentry's 30 days: one row per guest
+  record and install ID, written with each of the guest's own registrations, sign-ups, and claims,
+  holding the user agent the browser last sent. See `docs/data-model.md`.
+
+Every browser event also carries the browser and OS Sentry reads from the user agent, plus a
+`display_mode` tag (`browser` or `standalone`, for a home-screen app, which keeps storage of its
+own). For a guest with several records, look their records up in `guest_devices`: one install ID
+across them means one browser lost its data; several mean several browsers, and each row's
+`user_agent` says which. Sentry events for that install ID, while they last, show what the browser
+saw — a `visit_token.dropped` and its cause, or a `lookup_failed`.
+
 ## Uptime monitoring
 
 The free plan's single uptime monitor is configured in Sentry rather than in this repository:

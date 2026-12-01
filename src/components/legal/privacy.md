@@ -2,7 +2,7 @@
 
 **The Bay Compassion**
 Effective Date: August 21, 2026
-Last Updated: November 6, 2026
+Last Updated: November 29, 2026
 
 The Bay Compassion ("The Bay Compassion," "we," "us," or "our") is a nonprofit organization that runs weekly choice-based food markets in Contra Costa County. This Privacy Policy explains how we collect, use, share, and protect information through this food market guest sign-up app (the "App"). It does not cover our other programs or our main website, thebaycompassion.org.
 
@@ -21,6 +21,8 @@ By using the App, you agree to the collection and use of information as describe
 - Answers to any optional questions a market asks that day, such as a short survey — the questions vary by market and are set by our staff
 
 The App also stores a random private credential in your browser so it can recognize sign-ups from the same device. It does not reveal your device's serial number, phone number, or advertising identifier. Clearing your browser data removes it.
+
+Each time you sign up, we also record a random identifier your browser creates for the App, and the description of itself your browser sends with every request, which names the browser and the kind of device and system it runs on, such as Safari on an iPhone running iOS 17. This lets us tell whether sign-ups came from the same browser, so we can fix problems with the App and avoid counting one person twice. It is kept with your guest information and deleted with it.
 
 **If you opt in to text message updates**, we collect your consent and use your phone number to send those messages. **If you opt in to browser push notifications**, we collect the subscription your browser creates for that purpose. Both are optional and described further in Sections 2 and 3.
 

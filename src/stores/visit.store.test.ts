@@ -217,6 +217,31 @@ describe('VisitStore', () => {
 			expect(window.localStorage.getItem(visitTokenKey)).toBeNull();
 		});
 
+		it('reports a token dropped for a new session', async () => {
+			// Arrange
+			window.localStorage.setItem(visitTokenKey, 'token-1');
+			const reportTokenEvent = vi.fn();
+			const lookupCurrentVisit = vi
+				.fn()
+				.mockResolvedValue({ found: true, visit: currentRegisteredVisit });
+			const { store, setMarketEvent } = createVisitStoreHarness({
+				lookupCurrentVisit,
+				reportTokenEvent,
+			});
+
+			await store.refresh();
+
+			// Act
+			setMarketEvent('event-2');
+
+			// Assert
+			expect(reportTokenEvent).toHaveBeenCalledExactlyOnceWith({
+				kind: 'dropped',
+				cause: 'new_session',
+				visitStatus: 'registered',
+			});
+		});
+
 		it('keeps a visit belonging to the loaded market', async () => {
 			// Arrange
 			window.localStorage.setItem(visitTokenKey, 'token-1');
@@ -235,11 +260,17 @@ describe('VisitStore', () => {
 			expect(window.localStorage.getItem(visitTokenKey)).toBe('token-1');
 		});
 
-		it('clears an expired token', async () => {
+		it.each([
+			{ status: 401, cause: 'not_recognized' },
+			{ status: 410, cause: 'session_ended' },
+		])('clears and reports a token the server refuses with $status', async ({ status, cause }) => {
 			// Arrange
 			window.localStorage.setItem(visitTokenKey, 'expired-token');
-			const lookupCurrentVisit = vi.fn().mockResolvedValue({ found: false, reason: 'expired' });
-			const store = createVisitStore({ lookupCurrentVisit });
+			const reportTokenEvent = vi.fn();
+			const lookupCurrentVisit = vi
+				.fn()
+				.mockResolvedValue({ found: false, reason: 'expired', status });
+			const store = createVisitStore({ lookupCurrentVisit, reportTokenEvent });
 
 			// Act
 			await store.refresh();
@@ -247,13 +278,21 @@ describe('VisitStore', () => {
 			// Assert
 			expect(window.localStorage.getItem(visitTokenKey)).toBeNull();
 			expect(store.currentVisit).toBeNull();
+			expect(reportTokenEvent).toHaveBeenCalledExactlyOnceWith({
+				kind: 'dropped',
+				cause,
+				visitStatus: null,
+			});
 		});
 
 		it('keeps a stored token when the lookup is unreachable', async () => {
 			// Arrange
 			window.localStorage.setItem(visitTokenKey, 'token-1');
-			const lookupCurrentVisit = vi.fn().mockResolvedValue({ found: false, reason: 'unreachable' });
-			const store = createVisitStore({ lookupCurrentVisit });
+			const reportTokenEvent = vi.fn();
+			const lookupCurrentVisit = vi
+				.fn()
+				.mockResolvedValue({ found: false, reason: 'unreachable', status: null });
+			const store = createVisitStore({ lookupCurrentVisit, reportTokenEvent });
 
 			// Act
 			await store.refresh();
@@ -261,6 +300,38 @@ describe('VisitStore', () => {
 			// Assert
 			expect(window.localStorage.getItem(visitTokenKey)).toBe('token-1');
 			expect(store.currentVisit).toBeNull();
+			expect(reportTokenEvent).not.toHaveBeenCalled();
+		});
+
+		it('keeps the visit and keeps polling through a server error, reporting it once', async () => {
+			// Arrange
+			vi.useFakeTimers();
+			window.localStorage.setItem(visitTokenKey, 'token-1');
+			const reportTokenEvent = vi.fn();
+			const lookupCurrentVisit = vi
+				.fn()
+				.mockResolvedValueOnce({ found: true, visit: currentRegisteredVisit })
+				.mockResolvedValue({ found: false, reason: 'unreachable', status: 503 });
+			const store = createVisitStore({
+				lookupCurrentVisit,
+				reportTokenEvent,
+				refreshIntervalMs: 1_000,
+			});
+
+			await store.refresh();
+
+			// Act
+			await vi.advanceTimersByTimeAsync(2_000);
+
+			// Assert
+			expect(lookupCurrentVisit).toHaveBeenCalledTimes(3);
+			expect(window.localStorage.getItem(visitTokenKey)).toBe('token-1');
+			expect(store.currentVisit).toEqual(currentRegisteredVisit);
+			expect(store.nextRefreshAt).not.toBeNull();
+			expect(reportTokenEvent).toHaveBeenCalledExactlyOnceWith({
+				kind: 'lookup_failed',
+				httpStatus: 503,
+			});
 		});
 
 		it('stops scheduling refreshes once the visit is no longer live', async () => {

@@ -1,9 +1,10 @@
 /**
  * The install ID: a random UUID a browser creates the first time it opens the app and keeps for as
- * long as its site data lasts. It names the device, never the guest — it is not a credential, is
- * never sent to the server as part of anyone's identity, and stays put across "Forget me" — so it
- * is safe to put on every Sentry event and every API request, which is how one device's traces are
- * found on both sides. See "Install ID" in `docs/observability.md`.
+ * long as its site data lasts. It names the device, never the guest — it is not a credential, never
+ * authenticates anyone, and stays put across "Forget me" — so it is safe to put on every Sentry
+ * event and every API request, which is how one device's traces are found on both sides. The server
+ * also records which guest records it has held, in `guest_devices` (`docs/data-model.md`). See
+ * "Install ID" in `docs/observability.md`.
  *
  * Shared by the browser, which sends it, and `netlify/lib/http.mts`, which reads it.
  */

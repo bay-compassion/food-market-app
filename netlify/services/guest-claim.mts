@@ -2,7 +2,7 @@ import { and, eq, gt, isNull } from 'drizzle-orm';
 
 import { db } from '../../db/index.mjs';
 import {
-	guestClaimEvents,
+	guestClaimIssuances,
 	guestClaims,
 	guests,
 	pushSubscriptions,
@@ -12,6 +12,7 @@ import type { VisitStatus } from '../../src/services/visitStateMachine.js';
 import { getLogger } from '../lib/logging.mjs';
 import { tracedQuery } from '../lib/sentry.mjs';
 import { currentMarketVisitForGuest } from './current-visit.mjs';
+import type { GuestDevice } from './guest-devices.mjs';
 import {
 	hashClaimToken,
 	issueClaimToken,
@@ -35,11 +36,12 @@ export const workerClaimWindowMs = 15 * 60_000;
  */
 export type ClaimAuthority = 'worker' | 'manager';
 
-/** The worker issuing a code, as the audit trail records them. */
+/** The worker issuing a code, as `guest_claim_issuances` records them. */
 export type ClaimIssuer = {
 	authority: ClaimAuthority;
 	actorId: string | null;
 	actorName: string | null;
+	/** The worker's browser (`src/install-id.ts`), when it sent a well-formed one. */
 	installId: string | null;
 };
 
@@ -59,6 +61,9 @@ export type RedeemedGuestClaim = {
  * The code records which device credential it may replace — none, or the guest's current one for
  * a manager's override — and redeeming it only succeeds while that is still true. Nothing changes
  * for the guest's current phone until the code is scanned, so issuing one and walking away is safe.
+ *
+ * Each code is recorded in `guest_claim_issuances` with who issued it and whether it overrides a phone,
+ * in the same transaction. The phone that redeems it is recorded in `guest_devices`.
  */
 export async function issueGuestClaim(
 	guestId: string,
@@ -108,11 +113,10 @@ export async function issueGuestClaim(
 				.insert(guestClaims)
 				.values({ guestId, ...code })
 				.onConflictDoUpdate({ target: guestClaims.guestId, set: code });
-			await tx.insert(guestClaimEvents).values({
+			await tx.insert(guestClaimIssuances).values({
 				guestId,
-				kind: 'issued',
-				replacedDevice: replacesDevice,
 				authority: issuer.authority,
+				replacesDevice,
 				actorId: issuer.actorId,
 				actorName: issuer.actorName,
 				installId: issuer.installId,
@@ -141,13 +145,18 @@ export async function issueGuestClaim(
  *
  * Whatever held the record before loses it here: the old device credential stops matching, the
  * visit's old credential is replaced, and any push subscription tied to that visit is dropped so
- * the old phone stops hearing about it. The handover is recorded in `guest_claim_events`, naming
- * the redeeming browser's install ID.
+ * the old phone stops hearing about it.
  */
 export async function redeemGuestClaim(
 	token: string,
-	redeemer: { installId: string | null },
-	now = new Date(),
+	{
+		now = new Date(),
+		device: browser = null,
+	}: {
+		now?: Date;
+		/** The phone redeeming the code, recorded against the guest it now holds (see `GuestDevice`). */
+		device?: GuestDevice | null;
+	} = {},
 ): Promise<RedeemedGuestClaim | null> {
 	return tracedQuery('guest_claim.redeem', () =>
 		db.transaction(async (tx) => {
@@ -195,13 +204,7 @@ export async function redeemGuestClaim(
 				return null;
 			}
 
-			await tx.insert(guestClaimEvents).values({
-				guestId: claim.guestId,
-				kind: 'redeemed',
-				replacedDevice: claim.replacesDeviceTokenHash !== null,
-				installId: redeemer.installId,
-				createdAt: now,
-			});
+			await browser?.recordFor(tx, claim.guestId, 'claim');
 
 			getLogger().info({
 				message: 'guest_claim.redeemed',

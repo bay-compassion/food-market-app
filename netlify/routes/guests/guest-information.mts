@@ -5,6 +5,7 @@ import {
 	methodNotAllowed,
 	routeHandler,
 } from '../../lib/http.mjs';
+import { GuestDevice } from '../../services/guest-devices.mjs';
 import { parseGuestInformation, saveGuestInformation } from '../../services/guest-information.mjs';
 
 export const guestInformationRoutes = createRouter();
@@ -18,7 +19,7 @@ guestInformationRoutes.post('/api/guest-information', async (context) => {
 		return jsonError('Please provide valid guest information.');
 	}
 
-	const result = await saveGuestInformation(submission);
+	const result = await saveGuestInformation(submission, GuestDevice.fromRequest(context.req.raw));
 
 	return result.ok
 		? Response.json(result.body, { status: result.status })

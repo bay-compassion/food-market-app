@@ -47,9 +47,10 @@ function previewWith(overrides: Partial<GuestDeletionPreview> = {}): GuestDeleti
 			sms_subscriptions: 1,
 			sms_opt_outs: 0,
 			guest_claims: 0,
-			guest_claim_events: 0,
+			guest_claim_issuances: 0,
 			lottery_odds_changes: 0,
 			guest_notes: 0,
+			guest_devices: 0,
 		},
 		...overrides,
 	};
