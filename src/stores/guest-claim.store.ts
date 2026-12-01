@@ -56,7 +56,7 @@ export class GuestClaimStore {
 
 			runInAction(() => {
 				this.guest.adopt(claimed.deviceToken, claimed.identity);
-				this.visit.reset();
+				this.visit.reset('claimed');
 
 				if (claimed.visit) {
 					this.visit.submit(claimed.visit, claimed.visit.marketEventId);

@@ -149,10 +149,12 @@ export async function redeemGuestClaim(token: string): Promise<GuestClaimResult>
 
 export type CurrentVisitLookup =
 	| { found: true; visit: CurrentVisit }
-	// The stored token no longer resolves to a visit — expired, ended, or otherwise unavailable.
-	| { found: false; reason: 'expired' }
-	// The request itself failed — say nothing about whether the visit still exists.
-	| { found: false; reason: 'unreachable' };
+	// The server said the token is finished with: 401, it names no visit; 410, the visit's session
+	// has ended. These are the only two answers that mean the stored token should be thrown away.
+	| { found: false; reason: 'expired'; status: 401 | 410 }
+	// Anything else — no answer at all (`status: null`), a 5xx, a gateway timeout, a rate limit —
+	// says nothing about whether the visit still exists, so the token has to be kept.
+	| { found: false; reason: 'unreachable'; status: number | null };
 
 /** Looks up the visit for a stored visit token. */
 export async function fetchCurrentVisit(token: string): Promise<CurrentVisitLookup> {
@@ -161,8 +163,12 @@ export async function fetchCurrentVisit(token: string): Promise<CurrentVisitLook
 			headers: { Authorization: `Bearer ${token}` },
 		});
 
+		if (response.status === 401 || response.status === 410) {
+			return { found: false, reason: 'expired', status: response.status };
+		}
+
 		if (!response.ok) {
-			return { found: false, reason: 'expired' };
+			return { found: false, reason: 'unreachable', status: response.status };
 		}
 
 		const visit = (await response.json()) as Omit<
@@ -178,7 +184,7 @@ export async function fetchCurrentVisit(token: string): Promise<CurrentVisitLook
 			visit: { priorityNumber: null, calledAt: null, called: [], calledPriority: [], ...visit },
 		};
 	} catch {
-		return { found: false, reason: 'unreachable' };
+		return { found: false, reason: 'unreachable', status: null };
 	}
 }
 

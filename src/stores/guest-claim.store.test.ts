@@ -60,7 +60,9 @@ function phoneWith(
 		{ session: { currentState: null } },
 		{
 			storage: browserStorage,
-			lookupCurrentVisit: vi.fn().mockResolvedValue({ found: false, reason: 'unreachable' }),
+			lookupCurrentVisit: vi
+				.fn()
+				.mockResolvedValue({ found: false, reason: 'unreachable', status: null }),
 		},
 	);
 	const claim = new GuestClaimStore(guest, visit, { redeem });
