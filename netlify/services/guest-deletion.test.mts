@@ -23,7 +23,7 @@ function queuePreview({ found = true, openVisit = false } = {}) {
 		return;
 	}
 
-	for (const value of [3, 2, 1, 1, 1, 0, 0, 0, 4, 2]) {
+	for (const value of [3, 2, 1, 1, 1, 0, 0, 2, 0, 4, 2]) {
 		queueResult([{ value }]);
 	}
 	queueResult(openVisit ? [{ id: 'visit-open' }] : []);
@@ -62,6 +62,7 @@ describe('GuestDeletion.preview', () => {
 				sms_subscriptions: 1,
 				sms_opt_outs: 0,
 				guest_claims: 0,
+				guest_claim_issuances: 2,
 				lottery_odds_changes: 0,
 				guest_notes: 4,
 				guest_devices: 2,

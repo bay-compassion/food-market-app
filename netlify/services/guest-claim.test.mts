@@ -17,8 +17,18 @@ const justAdded = new Date(now.valueOf() - 60_000);
 const lastWeek = new Date(now.valueOf() - 7 * 24 * 60 * 60_000);
 const claimToken = 'claim-token-shown-as-a-qr-code-1234567890abcdef';
 const identity = { firstName: 'Ari', lastName: 'Guest', phone: '555-123-4567' };
-const worker = { authority: 'worker', actor: 'auth0|worker' } as const;
-const manager = { authority: 'manager', actor: 'auth0|manager' } as const;
+const worker = {
+	authority: 'worker',
+	actorId: 'auth0|worker',
+	actorName: 'Wren Worker',
+	installId: '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b',
+} as const;
+const manager = {
+	authority: 'manager',
+	actorId: 'auth0|manager',
+	actorName: 'Mara Manager',
+	installId: '9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f',
+} as const;
 
 /** The object a chained call like `db.update(table).set(...)` was built on, by call order. */
 function chainAt(method: 'insert' | 'update' | 'delete', index: number) {
@@ -33,7 +43,8 @@ describe('issueGuestClaim', () => {
 	it('stores only the hash of a fresh code that expires fifteen minutes from now', async () => {
 		// Arrange
 		queueResult([{ deviceTokenHash: null, createdAt: justAdded }]);
-		queueResult([]);
+		queueResult([]); // code stored
+		queueResult([]); // issuance recorded
 
 		// Act
 		const result = await issueGuestClaim('guest-1', worker, now);
@@ -56,7 +67,8 @@ describe('issueGuestClaim', () => {
 	it('replaces an earlier outstanding code for the same guest', async () => {
 		// Arrange
 		queueResult([{ deviceTokenHash: null, createdAt: justAdded }]);
-		queueResult([]);
+		queueResult([]); // code stored
+		queueResult([]); // issuance recorded
 
 		// Act
 		await issueGuestClaim('guest-1', worker, now);
@@ -98,7 +110,8 @@ describe('issueGuestClaim', () => {
 	it('lets a manager override a guest already on a phone, recording which phone it replaces', async () => {
 		// Arrange
 		queueResult([{ deviceTokenHash: 'their-current-phone', createdAt: lastWeek }]);
-		queueResult([]);
+		queueResult([]); // code stored
+		queueResult([]); // issuance recorded
 
 		// Act
 		const result = await issueGuestClaim('guest-1', manager, now);
@@ -109,6 +122,40 @@ describe('issueGuestClaim', () => {
 			replacesDeviceTokenHash: 'their-current-phone',
 		});
 		expect(db.update).not.toHaveBeenCalled();
+	});
+
+	it('records who issued the code, from which browser, and whether it overrides a phone', async () => {
+		// Arrange
+		queueResult([{ deviceTokenHash: 'their-current-phone', createdAt: lastWeek }]);
+		queueResult([]); // code stored
+		queueResult([]); // issuance recorded
+
+		// Act
+		await issueGuestClaim('guest-1', manager, now);
+
+		// Assert
+		expect(db.transaction).toHaveBeenCalledOnce();
+		expect(chainAt('insert', 1).values).toHaveBeenCalledWith({
+			guestId: 'guest-1',
+			authority: 'manager',
+			replacesDevice: true,
+			actorId: 'auth0|manager',
+			actorName: 'Mara Manager',
+			installId: manager.installId,
+			createdAt: now,
+		});
+	});
+
+	it('records nothing when it refuses the code', async () => {
+		// Arrange
+		queueResult([{ deviceTokenHash: 'already-on-a-phone', createdAt: justAdded }]);
+
+		// Act
+		await issueGuestClaim('guest-1', worker, now);
+
+		// Assert
+		expect(db.insert).not.toHaveBeenCalled();
+		expect(db.transaction).not.toHaveBeenCalled();
 	});
 
 	it('reports an unknown guest as not found', async () => {

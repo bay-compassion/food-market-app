@@ -235,6 +235,41 @@ export const guestClaims = pgTable(
 	],
 );
 
+/**
+ * Every claim code a worker has issued: who, under which authority, from which browser, and whether
+ * it was a manager's override that takes the record from a phone already holding it. `guest_claims`
+ * cannot keep this, since a code's row is replaced by the next one and deleted once redeemed. The
+ * phone that redeems a code is recorded in `guest_devices` (`first_source = 'claim'`). Append-only;
+ * nothing updates or deletes a row except deleting the guest.
+ */
+export const guestClaimIssuances = pgTable(
+	'guest_claim_issuances',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		guestId: uuid('guest_id')
+			.notNull()
+			.references(() => guests.id, { onDelete: 'cascade' }),
+		/** A worker's code for a guest just added, or a manager's override for any guest. */
+		authority: text('authority').$type<'worker' | 'manager'>().notNull(),
+		/** Whether a phone held the record when the code was issued, so redeeming it takes it away. */
+		replacesDevice: boolean('replaces_device').notNull(),
+		/** The worker's Auth0 subject. Null only for a token without one. */
+		actorId: text('actor_id'),
+		/** The worker's name as their sign-in gave it at the time, not looked up later. */
+		actorName: text('actor_name'),
+		/** The worker's browser (`src/install-id.ts`), when it sent a well-formed install ID. */
+		installId: uuid('install_id'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	},
+	(table) => [
+		index('guest_claim_issuances_guest_idx').on(table.guestId, table.createdAt),
+		check(
+			'guest_claim_issuances_authority_check',
+			sql`${table.authority} IN ('worker', 'manager')`,
+		),
+	],
+);
+
 export const visits = pgTable(
 	'visits',
 	{

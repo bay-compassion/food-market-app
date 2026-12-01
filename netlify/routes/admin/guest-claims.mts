@@ -7,6 +7,7 @@ import {
 	jsonBody,
 	jsonError,
 	methodNotAllowed,
+	requestInstallId,
 	routeHandler,
 } from '../../lib/http.mjs';
 import { issueGuestClaim } from '../../services/guest-claim.mjs';
@@ -35,7 +36,9 @@ guestClaimRoutes.post('/guest-claims', withPermission('run:queue'), async (conte
 		)) === null;
 	const result = await issueGuestClaim(claimRequest.data.guestId, {
 		authority: isManager ? 'manager' : 'worker',
-		actor: context.get('actor'),
+		actorId: context.get('actor') ?? null,
+		actorName: context.get('actorName') ?? null,
+		installId: requestInstallId(context.req.raw),
 	});
 
 	return result.ok

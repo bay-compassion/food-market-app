@@ -1,7 +1,13 @@
 import { and, eq, gt, isNull } from 'drizzle-orm';
 
 import { db } from '../../db/index.mjs';
-import { guestClaims, guests, pushSubscriptions, visits } from '../../db/schema.mjs';
+import {
+	guestClaimIssuances,
+	guestClaims,
+	guests,
+	pushSubscriptions,
+	visits,
+} from '../../db/schema.mjs';
 import type { VisitStatus } from '../../src/services/visitStateMachine.js';
 import { getLogger } from '../lib/logging.mjs';
 import { tracedQuery } from '../lib/sentry.mjs';
@@ -30,6 +36,15 @@ export const workerClaimWindowMs = 15 * 60_000;
  */
 export type ClaimAuthority = 'worker' | 'manager';
 
+/** The worker issuing a code, as `guest_claim_issuances` records them. */
+export type ClaimIssuer = {
+	authority: ClaimAuthority;
+	actorId: string | null;
+	actorName: string | null;
+	/** The worker's browser (`src/install-id.ts`), when it sent a well-formed one. */
+	installId: string | null;
+};
+
 export type IssueGuestClaimResult =
 	| { ok: true; body: { token: string; expiresAt: string; replacesDevice: boolean } }
 	| { ok: false; status: 403 | 404 | 409; error: string };
@@ -46,10 +61,13 @@ export type RedeemedGuestClaim = {
  * The code records which device credential it may replace — none, or the guest's current one for
  * a manager's override — and redeeming it only succeeds while that is still true. Nothing changes
  * for the guest's current phone until the code is scanned, so issuing one and walking away is safe.
+ *
+ * Each code is recorded in `guest_claim_issuances` with who issued it and whether it overrides a phone,
+ * in the same transaction. The phone that redeems it is recorded in `guest_devices`.
  */
 export async function issueGuestClaim(
 	guestId: string,
-	issuer: { authority: ClaimAuthority; actor?: string },
+	issuer: ClaimIssuer,
 	now = new Date(),
 ): Promise<IssueGuestClaimResult> {
 	const [guest] = await tracedQuery('guest_claim.read_guest', () =>
@@ -87,21 +105,32 @@ export async function issueGuestClaim(
 		createdAt: now,
 	};
 
-	await tracedQuery('guest_claim.issue', () =>
-		db
-			.insert(guestClaims)
-			.values({ guestId, ...code })
-			.onConflictDoUpdate({ target: guestClaims.guestId, set: code }),
-	);
-
 	const replacesDevice = guest.deviceTokenHash !== null;
+
+	await tracedQuery('guest_claim.issue', () =>
+		db.transaction(async (tx) => {
+			await tx
+				.insert(guestClaims)
+				.values({ guestId, ...code })
+				.onConflictDoUpdate({ target: guestClaims.guestId, set: code });
+			await tx.insert(guestClaimIssuances).values({
+				guestId,
+				authority: issuer.authority,
+				replacesDevice,
+				actorId: issuer.actorId,
+				actorName: issuer.actorName,
+				installId: issuer.installId,
+				createdAt: now,
+			});
+		}),
+	);
 
 	// Who handed which record to a phone, and whether it took one away from another phone. No
 	// guest details: the id is enough to look the rest up.
 	getLogger().info({
 		message: 'guest_claim.issued',
 		guestId,
-		actor: issuer.actor,
+		actor: issuer.actorId,
 		authority: issuer.authority,
 		replacesDevice,
 	});

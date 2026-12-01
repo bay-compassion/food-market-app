@@ -1,4 +1,4 @@
-<!-- diagram-sources: db/schema.mts=4ca82a158a86 -->
+<!-- diagram-sources: db/schema.mts=90cb206bb004 -->
 
 # Database structure
 
@@ -30,6 +30,7 @@ erDiagram
     guests ||--o| sms_subscriptions : "consents"
     guests ||--o| sms_opt_outs : "records STOP"
     guests ||--o| guest_claims : "awaits a phone"
+    guests ||--o{ guest_claim_issuances : "had codes issued by"
     visits ||--o{ notification_deliveries : "queues"
     visits ||--o{ visit_events : "records"
     guests ||--o{ lottery_odds_changes : "has odds set by"
@@ -278,6 +279,17 @@ erDiagram
         timestamptz expires_at "fifteen minutes after it was issued"
         timestamptz created_at
     }
+
+    guest_claim_issuances {
+        uuid id PK
+        uuid guest_id FK "cascade delete"
+        text authority "worker | manager"
+        boolean replaces_device "a phone held the record when it was issued"
+        text actor_id "nullable; the worker's Auth0 subject"
+        text actor_name "nullable; the worker's name at the time"
+        uuid install_id "nullable; the worker's browser"
+        timestamptz created_at
+    }
 ```
 
 A few things the diagram can't show on its own:
@@ -324,6 +336,11 @@ A few things the diagram can't show on its own:
   their visit in the current session a fresh `access_token_hash`, and deletes the row, all in one
   transaction. An expired, unredeemed row is harmless — it holds only a hash — and goes when the
   guest does.
+- **`guest_claim_issuances` keeps what `guest_claims` cannot: every code a worker issued.** One
+  row per code, written in the same transaction as the code, naming the worker, their authority,
+  their browser, and whether a manager's override will take the record from a phone that holds it.
+  The phone that redeems a code is recorded in `guest_devices` with `first_source = 'claim'`, so
+  the two together say who handed a record to which phone. Append-only; it goes when the guest does.
 - **`guest_devices` records which browsers have held which guest records.** A row is one guest
   and one install ID — the random ID a browser makes for itself on first launch
   (`src/install-id.ts`), which survives "Forget me" and is replaced only when the browser's site
@@ -346,7 +363,8 @@ A few things the diagram can't show on its own:
   `sms_subscriptions` row; an inbound START removes the opt-out row directly.
 - **Only `market_events → registration_questions`, `visits → push_subscriptions`,
   `visits → notification_deliveries`, `visits → visit_events`, `guests → sms_subscriptions`,
-  `guests → sms_opt_outs`, `guests → guest_claims`, `guests → lottery_odds_changes`,
+  `guests → sms_opt_outs`, `guests → guest_claims`, `guests → guest_claim_issuances`,
+  `guests → lottery_odds_changes`,
   `guests → guest_notes`, `guests → guest_devices`, and `market_events → lottery_odds_changes`
   cascade on delete.**
   `market_events → guest_notes` sets the note's session to null instead, so deleting a test
