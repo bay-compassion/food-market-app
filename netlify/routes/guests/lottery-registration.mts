@@ -5,6 +5,7 @@ import {
 	methodNotAllowed,
 	routeHandler,
 } from '../../lib/http.mjs';
+import { GuestDevice } from '../../services/guest-devices.mjs';
 import { registerGuest, validateSubmission } from '../../services/guestRegistration.mjs';
 import { guestActor } from '../../services/visit-events.mjs';
 
@@ -25,7 +26,9 @@ lotteryRegistrationRoutes.post('/api/lottery-registration', async (context) => {
 		return jsonError('Please provide a valid lottery registration.');
 	}
 
-	const result = await registerGuest(submission, guestActor);
+	const result = await registerGuest(submission, guestActor, {
+		device: GuestDevice.fromRequest(context.req.raw),
+	});
 
 	return result.ok
 		? Response.json(result.body, { status: result.status })

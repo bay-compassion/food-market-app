@@ -64,7 +64,7 @@ describe('standby registration routes', () => {
 		expect(registerGuest).toHaveBeenCalledWith(
 			expect.objectContaining({ source: 'self', marketEventId, firstName: 'Ari' }),
 			expect.anything(),
-			{ standbyTicket: ticket },
+			{ standbyTicket: ticket, device: null },
 		);
 		await expect(response.json()).resolves.toMatchObject({ marketEventId, status: 'waiting' });
 	});

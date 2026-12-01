@@ -27,6 +27,7 @@ const preview: SessionDeletionPreview = {
 		registration_questions: 0,
 		lottery_odds_changes: 0,
 		guest_notes: 0,
+		guest_devices: 0,
 	},
 };
 

@@ -94,7 +94,7 @@ describe('premarket registration handler', () => {
 
 		expect(submission).toMatchObject({ source: 'self', marketEventId: 'event-1' });
 		expect(actor).toEqual({ kind: 'guest' });
-		expect(options).toEqual({ premarket: true });
+		expect(options).toEqual({ premarket: true, device: null });
 	});
 
 	it('refuses when no session is coming up', async () => {

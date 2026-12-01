@@ -33,6 +33,7 @@ import { normalizeLotteryWeight } from '../../src/services/lotteryWeight.js';
 import type { VisitEventActor } from '../../src/services/visit-events.js';
 import type { VisitStatus } from '../../src/services/visitStateMachine.js';
 import { tracedQuery } from '../lib/sentry.mjs';
+import type { GuestDevice } from './guest-devices.mjs';
 import {
 	deviceTokenSchema,
 	findGuestByDeviceToken,
@@ -292,6 +293,11 @@ export type RegisterGuestOptions = {
 	 * number. Only meaningful for a self submission: a worker says `admission: 'standby'` instead.
 	 */
 	standbyTicket?: string;
+	/**
+	 * The browser a self registration came from, recorded against the guest it lands on (see
+	 * `GuestDevice`). Ignored for a worker's submission, which comes from the worker's own device.
+	 */
+	device?: GuestDevice | null;
 };
 
 /**
@@ -517,6 +523,11 @@ export async function registerGuest(
 					information: submission,
 					deviceTokenHash: deviceCredential?.tokenHash ?? null,
 				});
+
+				if (submission.source === 'self') {
+					await options.device?.recordFor(tx, guest.id, 'registration');
+				}
+
 				// Only a guest going straight into the line, or onto standby, needs a number now. Everyone
 				// else is either still pre-lottery and gets theirs from `runLottery`, or is not queued at all.
 				const addsByHand = !existingVisit && submission.source === 'admin';

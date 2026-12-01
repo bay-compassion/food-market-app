@@ -89,9 +89,10 @@ function queuePreview({
 		queueResult([{ value }]);
 	}
 
-	// Staff notes are counted only for the guests deleted with the session.
+	// Staff notes and recorded browsers are counted only for the guests deleted with the session.
 	if (sessionOnly.length) {
 		queueResult([{ value: 5 }]);
+		queueResult([{ value: 4 }]);
 	}
 }
 
@@ -132,6 +133,7 @@ describe('SessionDeletion.preview', () => {
 				registration_questions: 2,
 				lottery_odds_changes: 0,
 				guest_notes: 5,
+				guest_devices: 4,
 			},
 		});
 	});

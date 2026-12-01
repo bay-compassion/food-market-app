@@ -17,6 +17,7 @@ export const sessionDataTables = [
 	'registration_questions',
 	'lottery_odds_changes',
 	'guest_notes',
+	'guest_devices',
 ] as const;
 
 export type SessionDataTable = (typeof sessionDataTables)[number];

@@ -62,7 +62,8 @@ function queueEndedSession({ warehoused = false } = {}) {
 	for (let table = 0; table < 7; table += 1) {
 		queueResult([{ value: 1 }]);
 	}
-	// The one session-only guest's staff notes.
+	// The one session-only guest's staff notes, then the browsers recorded as holding their record.
+	queueResult([{ value: 1 }]);
 	queueResult([{ value: 1 }]);
 }
 

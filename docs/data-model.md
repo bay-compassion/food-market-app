@@ -1,4 +1,4 @@
-<!-- diagram-sources: db/schema.mts=030a21497b68 -->
+<!-- diagram-sources: db/schema.mts=4ca82a158a86 -->
 
 # Database structure
 
@@ -35,6 +35,7 @@ erDiagram
     guests ||--o{ lottery_odds_changes : "has odds set by"
     market_events |o--o{ lottery_odds_changes : "scopes"
     guests ||--o{ guest_notes : "has noted by staff"
+    guests ||--o{ guest_devices : "was held by"
     market_events |o--o{ guest_notes : "was open for"
     guest_note_categories |o--o{ guest_notes : "files"
 
@@ -258,6 +259,17 @@ erDiagram
         timestamptz created_at
     }
 
+    guest_devices {
+        uuid id PK
+        uuid guest_id FK "cascade delete; unique with install_id"
+        uuid install_id "the browser's own random ID; not a credential"
+        text first_source "registration | signup | claim"
+        text user_agent "nullable; as of the latest use, up to 512 characters"
+        integer uses
+        timestamptz first_seen_at
+        timestamptz last_seen_at
+    }
+
     guest_claims {
         uuid id PK
         uuid guest_id FK "unique; cascade delete"
@@ -312,6 +324,15 @@ A few things the diagram can't show on its own:
   their visit in the current session a fresh `access_token_hash`, and deletes the row, all in one
   transaction. An expired, unredeemed row is harmless — it holds only a hash — and goes when the
   guest does.
+- **`guest_devices` records which browsers have held which guest records.** A row is one guest
+  and one install ID — the random ID a browser makes for itself on first launch
+  (`src/install-id.ts`), which survives "Forget me" and is replaced only when the browser's site
+  data is cleared. It is written in the same transaction as a guest's own registration, sign-up,
+  or claim, never for a worker's request, which comes from the worker's device. Since a
+  `device_token_hash` belongs to one guest row, it cannot link two rows; this table can. Several
+  guests under one install ID are one browser that lost its device token, or a phone several people
+  share; several install IDs under one guest are one person's several browsers. Nothing reads it in
+  the app yet: it is there to be queried, and later to feed the warehouse's reconciliation.
 - **`guests.fake` records synthetic-data provenance.** The fake-data seed and Dev Mode scenario
   loader set it explicitly; ordinary registrations default to `false`. SMS deliveries for a fake
   guest are recorded as skipped before the Twilio transport is called. Phone-number patterns are
@@ -326,7 +347,8 @@ A few things the diagram can't show on its own:
 - **Only `market_events → registration_questions`, `visits → push_subscriptions`,
   `visits → notification_deliveries`, `visits → visit_events`, `guests → sms_subscriptions`,
   `guests → sms_opt_outs`, `guests → guest_claims`, `guests → lottery_odds_changes`,
-  `guests → guest_notes`, and `market_events → lottery_odds_changes` cascade on delete.**
+  `guests → guest_notes`, `guests → guest_devices`, and `market_events → lottery_odds_changes`
+  cascade on delete.**
   `market_events → guest_notes` sets the note's session to null instead, so deleting a test
   session never takes a kept guest's notes with it.
   `visits` itself has plain references, so a guest or market event with visits can't simply be

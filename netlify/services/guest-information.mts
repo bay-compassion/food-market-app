@@ -7,6 +7,7 @@ import { languages, type Locale } from '../../src/locales.js';
 import { GuestName } from '../../src/models/guest-name.js';
 import type { RaceEthnicityAnswer } from '../../src/models/race-ethnicity.js';
 import { tracedQuery } from '../lib/sentry.mjs';
+import type { GuestDevice } from './guest-devices.mjs';
 import { hashDeviceToken, issueDeviceToken, normalizePhone } from './guestCredentials.mjs';
 
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -196,6 +197,8 @@ export async function createGuestProfile(
 /** Saves identity only; this operation never creates or updates a visit. */
 export async function saveGuestInformation(
 	submission: GuestInformationSubmission,
+	/** The browser the sign-up came from, recorded against the guest it saves (see `GuestDevice`). */
+	device: GuestDevice | null = null,
 ): Promise<SaveGuestInformationResult> {
 	const existingGuest = await findGuestByDeviceToken(submission.deviceToken);
 	const deviceCredential = existingGuest ? null : issueDeviceToken();
@@ -206,6 +209,8 @@ export async function saveGuestInformation(
 				information: submission,
 				deviceTokenHash: deviceCredential?.tokenHash ?? null,
 			});
+
+			await device?.recordFor(tx, guest.id, 'signup');
 
 			return { guestId: guest.id, deviceToken: deviceCredential?.token };
 		}),

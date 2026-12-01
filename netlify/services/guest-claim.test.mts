@@ -136,7 +136,7 @@ describe('redeemGuestClaim', () => {
 		queueResult([]); // the visit's old push subscription dropped
 
 		// Act
-		const claimed = await redeemGuestClaim(claimToken, now);
+		const claimed = await redeemGuestClaim(claimToken, { now });
 
 		// Assert
 		expect(claimed).toMatchObject({
@@ -161,7 +161,7 @@ describe('redeemGuestClaim', () => {
 		queueResult([]); // no session that has not ended
 
 		// Act
-		const claimed = await redeemGuestClaim(claimToken, now);
+		const claimed = await redeemGuestClaim(claimToken, { now });
 
 		// Assert
 		expect(claimed).toMatchObject({ identity, visit: null });
@@ -178,7 +178,7 @@ describe('redeemGuestClaim', () => {
 		queueResult([]);
 
 		// Act
-		const claimed = await redeemGuestClaim(claimToken, now);
+		const claimed = await redeemGuestClaim(claimToken, { now });
 
 		// Assert
 		expect(claimed).toMatchObject({ identity });
@@ -192,7 +192,7 @@ describe('redeemGuestClaim', () => {
 		queueResult([]);
 
 		// Act
-		const claimed = await redeemGuestClaim(claimToken, now);
+		const claimed = await redeemGuestClaim(claimToken, { now });
 
 		// Assert
 		expect(claimed).toBeNull();
@@ -207,7 +207,7 @@ describe('redeemGuestClaim', () => {
 		queueResult([]); // the device credential no longer matched what the code was issued against
 
 		// Act
-		const claimed = await redeemGuestClaim(claimToken, now);
+		const claimed = await redeemGuestClaim(claimToken, { now });
 
 		// Assert
 		expect(claimed).toBeNull();

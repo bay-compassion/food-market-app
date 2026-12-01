@@ -125,6 +125,12 @@ from that browser. It does not delete the server's guest or visit records, revok
 credentials, or remove the separate visit credential and install ID. Describe it as forgetting
 saved personal details on a device, not as account or database deletion.
 
+The database also keeps, per guest record, which install IDs have held it and the user-agent
+string each last sent (`guest_devices`), written with the guest's own registration, sign-up, or
+claim. Because the install ID survives "Forget me", two people who sign up on one shared phone are
+linked there by the same install ID, which their phone numbers alone would not do. The rows go
+when the guest is deleted. Privacy Policy §1 describes them.
+
 An optional iPhone Home Screen installation temporarily copies those browser-held credentials and
 remembered details through a one-hour, same-site cookie scoped to the static `/pwa-start` path. It is
 never sent to API paths or placed in a URL. A new standalone app consumes it before the stores load,
