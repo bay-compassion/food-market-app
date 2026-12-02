@@ -1,4 +1,4 @@
-<!-- diagram-sources: db/schema.mts=90cb206bb004 -->
+<!-- diagram-sources: db/schema.mts=37ad2acac519 -->
 
 # Database structure
 
@@ -403,3 +403,17 @@ count-only subtotals. People served with repeats sums household sizes at every c
 Monthly unique guests, monthly unique household members, demographics, and service timing remain
 identified-only. Anonymous households cannot be deduplicated across sessions. The identified visit
 CSV remains an export of visits; report CSV downloads include the count-only totals.
+
+### The `served_households` view
+
+`served_households` puts both kinds of service in one place, one row per household served: visits
+with status `served`, and count-only entries that were not undone. It stores nothing itself, so it
+is not in the diagram. `kind` is `visit` or `count_only`, and `id` is the row's id in that table.
+
+A count-only row has only a session and a household size. Its `guest_id`, `track`,
+`children_count`, `seniors_count`, `age_range`, and `served_at` are null because they were never
+collected, so do not read them as zero. Filter by session date through `market_event_id`, as the
+reports do. The reports do not read the view yet.
+
+`guest_id` is a guest record, not a person. One person can have several records, so
+`count(DISTINCT guest_id)` can be higher than the number of people served.

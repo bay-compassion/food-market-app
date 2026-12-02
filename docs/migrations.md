@@ -84,6 +84,12 @@ That's an acceptable pattern for a small, well-understood table at the time, but
 repeat by default — the two-deploy split gives you a chance to catch a bad backfill before the
 old data is gone.
 
+## Columns a view reads
+
+Postgres refuses to drop a column, or change its type, while a view reads it, and the failed
+migration fails the build. `served_households` reads `visits` and `household_service_entries`. To
+drop or retype a column it uses, drop the view first and create it again in the same migration.
+
 ## Staging as the dry run
 
 Deploy previews are turned off to save Netlify build credits. Instead, [staging](staging.md) — a

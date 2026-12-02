@@ -7,6 +7,7 @@ import {
 	integer,
 	jsonb,
 	pgTable,
+	pgView,
 	text,
 	time,
 	timestamp,
@@ -629,3 +630,22 @@ export const householdServiceEntries = pgTable(
 		check('household_service_entries_size_check', sql`${table.householdSize} BETWEEN 1 AND 30`),
 	],
 );
+
+/**
+ * Every household served, one row each: served visits and count-only entries that were not undone.
+ * A count-only row has only a session and a household size; the rest is null because it was never
+ * collected. `existing()` because the migration, not drizzle, defines the query.
+ */
+export const servedHouseholds = pgView('served_households', {
+	/** The row's id in `visits` or `household_service_entries`, as `kind` says. */
+	id: uuid('id').notNull(),
+	kind: text('kind').$type<'visit' | 'count_only'>().notNull(),
+	marketEventId: uuid('market_event_id').notNull(),
+	guestId: uuid('guest_id'),
+	track: text('track').$type<VisitTrack>(),
+	householdSize: integer('household_size').notNull(),
+	childrenCount: integer('children_count'),
+	seniorsCount: integer('seniors_count'),
+	ageRange: text('age_range').$type<AgeRange>(),
+	servedAt: timestamp('served_at', { withTimezone: true }),
+}).existing();
