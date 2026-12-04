@@ -626,8 +626,18 @@ export type ClosureNoticeTranslations = {
 	pageTitle: string;
 	/** Above the list of closed days on the details page. */
 	daysHeading: string;
-	/** Above the list of other food markets, once the market has published one. */
+	/** Above the food bank's finder and the list of other places to get food, by city. */
 	otherMarketsHeading: string;
+	/** Introduces the Food Bank of Contra Costa and Solano, whose name is not translated. */
+	foodBankIntro: string;
+	/** The link to the food bank's own search, which opens outside the app. */
+	finderLink: string;
+	/** Beside the food bank's phone number. */
+	callFoodBank: string;
+	/** Why a guest should check a place's days and times before making the trip. */
+	checkBeforeYouGo: string;
+	/** Beside each city's name: the link to the food bank's list of days and times there. */
+	cityLink: string;
 	/** Each reason's notice: one line under the dates, then the details page's paragraphs. */
 	reasons: Record<ClosureReason, { summary: string; details: string[] }>;
 };
@@ -1205,6 +1215,13 @@ export const translations = {
 			pageTitle: 'Market Closures',
 			daysHeading: 'Closed On',
 			otherMarketsHeading: 'Other Places to Get Food',
+			foodBankIntro:
+				'The Food Bank of Contra Costa and Solano lists free food in every city, with each place’s days and times.',
+			finderLink: 'Find Food by City or ZIP Code',
+			callFoodBank: 'Call the Food Bank',
+			checkBeforeYouGo:
+				'Days and times change, especially around holidays. Please check before you go.',
+			cityLink: 'Days and Times',
 			reasons: {
 				general: {
 					summary: 'There’s no sign-up and no shopping on these days.',
@@ -1833,6 +1850,13 @@ export const translations = {
 			pageTitle: 'Cierres del mercado',
 			daysHeading: 'Cerrado el',
 			otherMarketsHeading: 'Otros lugares para conseguir comida',
+			foodBankIntro:
+				'El Food Bank of Contra Costa and Solano publica dónde hay comida gratis en cada ciudad, con los días y horarios de cada lugar.',
+			finderLink: 'Buscar comida por ciudad o código postal',
+			callFoodBank: 'Llame al Food Bank',
+			checkBeforeYouGo:
+				'Los días y horarios cambian, sobre todo en días festivos. Por favor, confírmelos antes de ir.',
+			cityLink: 'Días y horarios',
 			reasons: {
 				general: {
 					summary: 'Esos días no habrá inscripción ni compras.',
@@ -2455,6 +2479,13 @@ export const translations = {
 			pageTitle: 'تعطیلی‌های بازار',
 			daysHeading: 'تعطیل در',
 			otherMarketsHeading: 'مکان‌های دیگر برای تهیه غذا',
+			foodBankIntro:
+				'Food Bank of Contra Costa and Solano فهرست غذای رایگان در هر شهر را با روزها و ساعت‌های هر مکان منتشر می‌کند.',
+			finderLink: 'جستجوی غذا بر اساس شهر یا کد پستی',
+			callFoodBank: 'با Food Bank تماس بگیرید',
+			checkBeforeYouGo:
+				'روزها و ساعت‌ها تغییر می‌کنند، به‌ویژه در تعطیلات. لطفاً پیش از رفتن بررسی کنید.',
+			cityLink: 'روزها و ساعت‌ها',
 			reasons: {
 				general: {
 					summary: 'در این روزها ثبت‌نام و خرید انجام نمی‌شود.',
@@ -3087,6 +3118,13 @@ export const translations = {
 			pageTitle: 'Mga Pagsasara ng Market',
 			daysHeading: 'Sarado sa',
 			otherMarketsHeading: 'Iba Pang Lugar na Makakakuha ng Pagkain',
+			foodBankIntro:
+				'Inililista ng Food Bank of Contra Costa and Solano ang libreng pagkain sa bawat lungsod, kasama ang mga araw at oras ng bawat lugar.',
+			finderLink: 'Maghanap ng Pagkain ayon sa Lungsod o ZIP Code',
+			callFoodBank: 'Tawagan ang Food Bank',
+			checkBeforeYouGo:
+				'Nagbabago ang mga araw at oras, lalo na tuwing pista opisyal. Pakisuri muna bago pumunta.',
+			cityLink: 'Mga Araw at Oras',
 			reasons: {
 				general: {
 					summary: 'Walang pag-sign up at walang pamimili sa mga araw na ito.',
@@ -3707,6 +3745,13 @@ export const translations = {
 			pageTitle: 'Các Ngày Chợ Đóng Cửa',
 			daysHeading: 'Đóng cửa vào',
 			otherMarketsHeading: 'Những Nơi Khác Để Nhận Thực Phẩm',
+			foodBankIntro:
+				'Food Bank of Contra Costa and Solano liệt kê các nơi phát thực phẩm miễn phí ở từng thành phố, kèm ngày và giờ của mỗi nơi.',
+			finderLink: 'Tìm Thực Phẩm Theo Thành Phố hoặc Mã ZIP',
+			callFoodBank: 'Gọi cho Food Bank',
+			checkBeforeYouGo:
+				'Ngày và giờ có thể thay đổi, nhất là vào dịp lễ. Vui lòng kiểm tra trước khi đi.',
+			cityLink: 'Ngày và Giờ',
 			reasons: {
 				general: {
 					summary: 'Không có đăng ký và không có mua sắm vào những ngày này.',
@@ -4305,6 +4350,12 @@ export const translations = {
 			pageTitle: '市场关闭日期',
 			daysHeading: '关闭日期',
 			otherMarketsHeading: '其他获取食物的地方',
+			foodBankIntro:
+				'Food Bank of Contra Costa and Solano 列出了每个城市的免费食物发放点，以及每个地点的日期和时间。',
+			finderLink: '按城市或邮政编码查找食物',
+			callFoodBank: '致电 Food Bank',
+			checkBeforeYouGo: '日期和时间可能会变动，节假日前后尤其如此。出发前请先确认。',
+			cityLink: '日期和时间',
 			reasons: {
 				general: {
 					summary: '这些日子不开放登记，也不开放购物。',
@@ -4914,6 +4965,12 @@ export const translations = {
 			pageTitle: 'أيام إغلاق السوق',
 			daysHeading: 'مغلق يوم',
 			otherMarketsHeading: 'أماكن أخرى للحصول على الطعام',
+			foodBankIntro:
+				'ينشر Food Bank of Contra Costa and Solano أماكن الطعام المجاني في كل مدينة، مع أيام وأوقات كل مكان.',
+			finderLink: 'ابحث عن الطعام حسب المدينة أو الرمز البريدي',
+			callFoodBank: 'اتصل بـ Food Bank',
+			checkBeforeYouGo: 'تتغير الأيام والأوقات، خاصةً في أيام العطل. يُرجى التأكد قبل الذهاب.',
+			cityLink: 'الأيام والأوقات',
 			reasons: {
 				general: {
 					summary: 'لا يوجد تسجيل ولا تسوق في هذه الأيام.',
@@ -5545,6 +5602,13 @@ export const translations = {
 			pageTitle: 'Fermetures du marché',
 			daysHeading: 'Fermé le',
 			otherMarketsHeading: 'Autres endroits pour obtenir de la nourriture',
+			foodBankIntro:
+				'La Food Bank of Contra Costa and Solano publie les lieux de distribution de nourriture gratuite dans chaque ville, avec les jours et horaires de chacun.',
+			finderLink: 'Trouver de la nourriture par ville ou code postal',
+			callFoodBank: 'Appeler la Food Bank',
+			checkBeforeYouGo:
+				'Les jours et horaires changent, surtout pendant les fêtes. Veuillez vérifier avant d’y aller.',
+			cityLink: 'Jours et horaires',
 			reasons: {
 				general: {
 					summary: 'Il n’y a ni inscription ni achats ces jours-là.',
@@ -6170,6 +6234,13 @@ export const translations = {
 			pageTitle: 'Fechamentos do Mercado',
 			daysHeading: 'Fechado em',
 			otherMarketsHeading: 'Outros Lugares para Conseguir Comida',
+			foodBankIntro:
+				'O Food Bank of Contra Costa and Solano lista os locais de comida gratuita em cada cidade, com os dias e horários de cada um.',
+			finderLink: 'Encontrar Comida por Cidade ou Código Postal',
+			callFoodBank: 'Ligue para o Food Bank',
+			checkBeforeYouGo:
+				'Os dias e horários mudam, principalmente nos feriados. Por favor, confirme antes de ir.',
+			cityLink: 'Dias e Horários',
 			reasons: {
 				general: {
 					summary: 'Não haverá inscrição nem compras nesses dias.',
@@ -6791,6 +6862,13 @@ export const translations = {
 			pageTitle: 'Дни закрытия рынка',
 			daysHeading: 'Закрыт',
 			otherMarketsHeading: 'Другие места, где можно получить продукты',
+			foodBankIntro:
+				'Food Bank of Contra Costa and Solano публикует, где в каждом городе можно бесплатно получить продукты, с днями и часами работы каждого места.',
+			finderLink: 'Найти продукты по городу или почтовому индексу',
+			callFoodBank: 'Позвонить в Food Bank',
+			checkBeforeYouGo:
+				'Дни и часы меняются, особенно в праздники. Пожалуйста, уточните перед поездкой.',
+			cityLink: 'Дни и часы',
 			reasons: {
 				general: {
 					summary: 'В эти дни нет регистрации и нет покупок.',
