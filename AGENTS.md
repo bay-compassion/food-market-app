@@ -5,8 +5,10 @@
 - Before writing project introductions, portfolio copy, or presentation summaries, read
   `docs/project-purpose.md`. It explains the market’s mission and the aims of the app in the
   organization’s voice. Ground the story in the market’s purpose and the signup barriers guests
-  face; distinguish intended benefits and possible allocation policies from measured outcomes
-  and adopted rules. Guest instructions need a separate policy and localization review.
+  face. The app has been in use since October 2026: cite measured outcomes with the period they
+  cover and how they are counted, and present unmeasured benefits and the still-undecided
+  allocation policy as aims rather than results. Don't describe the app as unlaunched. Guest
+  instructions need a separate policy and localization review.
 
 - This is primarily a mobile app. Design and implement for the mobile experience first; desktop responsiveness is not a requirement unless a task explicitly asks for it.
 - Write expert-level code: use the abstractions, tooling, modularity, and dependencies a senior engineer would reach for when they are the right tool for the job. This project is maintained largely through agentic coding tools rather than read and hand-edited line-by-line by novice contributors, so simplifying implementations for a beginner reader is a false economy — optimize for correctness, maintainability, and idiomatic use of the ecosystem instead.
