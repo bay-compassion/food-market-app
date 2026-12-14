@@ -34,7 +34,7 @@ artifact for review and copying into a subsequent commit. Automation does not wr
 ## Edit and Preview the Site
 
 Start with [Shopping for Food Shouldn’t Start with a Race](project-purpose.md) when changing
-editorial copy. It explains the market’s purpose, registration barriers, and aims for the new app
+editorial copy. It explains the market’s purpose, registration barriers, the app’s aims, and its early results
 in the organization’s voice. The README and landing page should tell that story before describing
 features.
 

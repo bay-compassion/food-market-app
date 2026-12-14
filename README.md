@@ -7,8 +7,8 @@
 
 At The Bay Compassion's community food market, guests shop for groceries they choose themselves.
 We want the process of getting a shopping place to offer more dignity, too.
-This app is being built to give guests time to register and the market more control over how it
-allocates limited places and understands unmet demand.
+Since October 2026, this app has given guests time to register and the market more control over
+how it allocates limited places and understands unmet demand.
 
 **[Read the Case Study](https://bay-compassion.github.io/food-market-app/)** ·
 **[Guest Walkthrough](https://bay-compassion.github.io/food-market-app/presentations/guest-guide/)** ·
@@ -47,14 +47,22 @@ understand and use the process.
 
 ## Understanding the People Who Cannot Get a Place
 
-The existing system closes registration when capacity is reached, so the market cannot see how
-many more people wanted to register. Keeping registration open for the full window can reveal
-more demand beyond the places available. Demographic and market questionnaires also help gather
-aggregate information we can use in grant writing and explaining the mission.
-These are intended benefits, not measured outcomes of the new app.
+The old system closed registration when capacity was reached, so the market could not see how
+many more people wanted to register. The app keeps registration open for the full window. In its
+first five Saturdays, October 31 to November 28, 2026:
+
+- 452 households registered.
+- Households shopped 497 times, bringing groceries home for 2,307 people, including 855 children
+  and 410 seniors.
+- Households registered 192 more times without getting a place that day, on behalf of 948 people,
+  including 329 children. The old system would never have recorded that demand.
+
+People are counted from the household sizes guests report, and a household is counted at each
+visit. Demographic and market questionnaires add aggregate information we can use in grant
+writing and explaining the mission.
 
 Read [Shopping for Food Shouldn’t Start with a Race](docs/project-purpose.md) for the market’s
-account of why we are building the app.
+account of why it built the app.
 
 <table>
   <tr>

@@ -26,7 +26,7 @@ into registration as well.
 
 ## Time to Register, Before Places Are Assigned
 
-The app we are building gives guests a fifteen-minute registration window before selection.
+Our app, in use since October 2026, gives guests a fifteen-minute registration window before selection.
 They can take time to read, enter their information accurately, and register in a familiar
 language. Finishing the form first no longer needs to be the way to secure a shopping place.
 
@@ -65,8 +65,8 @@ reduced motion.
 
 These details belong to the same purpose as the longer registration window. Reading a different
 language, using assistive technology, or needing more time to interact with a phone should not
-be another hurdle on the way to getting groceries. We are designing for that range of needs as
-we build the service.
+be another hurdle on the way to getting groceries. We design for that range of needs as we
+continue to develop the service.
 
 ## The Need Beyond a Full Queue
 
@@ -77,10 +77,14 @@ When registration closes as soon as capacity is reached, we can count the places
 We cannot see the demand beyond them. A full queue looks the same whether a few more people
 wanted to register or many more did.
 
-Keeping registration open for the full window can help us see more of that unmet demand. We
-can learn from registrations that do not result in a shopping place, alongside those that do.
-It won’t tell us everything about food insecurity in our community, but it gives us a fuller
-picture than a count that stops when the queue is full.
+Keeping registration open for the full window now lets us see more of that unmet demand. In
+the app’s first five Saturdays, October 31 to November 28, 2026, households shopped 497 times,
+bringing groceries home for 2,307 people. Households also registered 192 times without getting a
+place that day, on behalf of 948 people, including 329 children. The old process would never have
+counted them.
+
+These figures won’t tell us everything about food insecurity in our community, but they give us
+a fuller picture than a count that stops when the queue is full.
 
 Demographic and market questionnaires serve a related purpose. Aggregate information can help
 us understand whom we are reaching and communicate those needs when we apply for grants or
@@ -122,11 +126,12 @@ Our [Compassion Food program](https://www.thebaycompassion.org/programs/compassi
 provide nutritious food and supportive resources with dignity, hope, and belonging. At the
 market, the opportunity to choose groceries is one way we put that purpose into practice.
 
-Through conversations with stakeholders and observation of market day, we have been shaping an
-app around the people who use the service. Registration, translation, accessibility, privacy, selection,
+Through conversations with stakeholders and observation of market day, we shaped an app around
+the people who use the service. Registration, translation, accessibility, privacy, selection,
 and guest information all belong to the same question: how can the process of getting a shopping place
 better reflect the care we want people to experience when they arrive?
 
-These are the aims guiding the project. We still have work to do to understand its results and
-develop our allocation approach. Giving guests time to register and making more of the demand
-visible are steps toward a market experience that reflects our mission from the beginning.
+Our first weeks with the app have shown us need we couldn’t count before. We still have work to
+do to understand its results and develop our allocation approach. Giving guests time to register
+and making more of the demand visible are steps toward a market experience that reflects our
+mission from the beginning.
