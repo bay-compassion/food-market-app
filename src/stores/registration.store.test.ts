@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AcknowledgementStatement } from '../models/acknowledgement';
+import { AcknowledgementRequiredError } from '../services/guestVisitApi';
 import { StorageKey, StorageService } from '../services/storage.service';
 import { GuestStore } from './guest.store';
 import type { SessionQuestion } from './market-session.store';
@@ -593,6 +595,106 @@ describe('RegistrationStore', () => {
 			expect(result).toEqual({ kind: 'error' });
 			expect(store.submissionError).toBe(true);
 			expect(store.isSubmitting).toBe(false);
+		});
+	});
+
+	describe('acknowledgement', () => {
+		const ada = {
+			firstName: 'Ada',
+			lastName: 'Lovelace',
+			pronunciation: '',
+			ageRange: '30-44' as const,
+			householdSize: 2,
+			childrenCount: 0,
+			seniorsCount: 0,
+			phone: '555-123-4567',
+		};
+		const acknowledged = {
+			statement: AcknowledgementStatement.foodNeed.id,
+			version: AcknowledgementStatement.foodNeed.version,
+			acknowledgedAt: new Date().toISOString(),
+		};
+
+		function acceptingGuestStore() {
+			const register = vi.fn().mockResolvedValue({
+				id: 'visit-1',
+				status: 'registered',
+				visitToken: 'token-1',
+				deviceToken: 'device-1',
+				acknowledgement: acknowledged,
+			});
+
+			return { register, guests: new GuestStore({ storage, register }) };
+		}
+
+		it('sends the acknowledgement once, then stops asking for the year', async () => {
+			// Arrange
+			const { register, guests } = acceptingGuestStore();
+			const store = new RegistrationStore(guests, { storage });
+
+			store.guest = { ...ada };
+			store.acknowledgement.accept();
+
+			// Act
+			await store.submit('queue', 'event-1', 'en');
+			await store.submit('queue', 'event-2', 'en');
+
+			// Assert
+			expect(register.mock.calls[0]?.[0].acknowledgement).toEqual({
+				statement: AcknowledgementStatement.foodNeed.id,
+				version: AcknowledgementStatement.foodNeed.version,
+			});
+			expect(register.mock.calls[1]?.[0].acknowledgement).toBeUndefined();
+			expect(store.acknowledgement.showsStep).toBe(false);
+		});
+
+		it('sends it with a standby entry', async () => {
+			// Arrange
+			const { register, guests } = acceptingGuestStore();
+			const store = new RegistrationStore(guests, { storage });
+
+			store.guest = { ...ada };
+			store.acknowledgement.accept();
+
+			// Act
+			await store.submit('queue', null, 'en', { standbyTicket: 'ticket-1' });
+
+			// Assert
+			expect(register.mock.calls[0]?.[0].acknowledgement).toBeDefined();
+		});
+
+		it('is not sent from a premarket check-in', async () => {
+			// Arrange
+			const { register, guests } = acceptingGuestStore();
+			const store = new RegistrationStore(guests, { storage });
+
+			store.guest = { ...ada };
+			store.acknowledgement.accept();
+
+			// Act
+			await store.submit('queue', null, 'en', { premarket: true });
+
+			// Assert
+			expect(register.mock.calls[0]?.[0].acknowledgement).toBeUndefined();
+		});
+
+		it('shows the statement again when the server holds no acknowledgement', async () => {
+			// Arrange
+			storage.set(StorageKey.GUEST_DEVICE_TOKEN, 'device-1');
+			storage.set(StorageKey.GUEST_IDENTITY, { ...ada, acknowledgement: acknowledged });
+			const register = vi.fn().mockRejectedValue(new AcknowledgementRequiredError());
+			const guests = new GuestStore({ storage, register });
+			const store = new RegistrationStore(guests, { storage });
+
+			// Act
+			const result = await store.submit('queue', 'event-1', 'en');
+
+			// Assert
+			expect(result.kind).toBe('acknowledgement-required');
+			expect(store.submissionError).toBe(false);
+			expect(store.acknowledgement.showsStep).toBe(true);
+			expect(guests.identity?.acknowledgement).toBeNull();
+			expect(storage.get(StorageKey.GUEST_IDENTITY)).toMatchObject({ acknowledgement: null });
 		});
 	});
 

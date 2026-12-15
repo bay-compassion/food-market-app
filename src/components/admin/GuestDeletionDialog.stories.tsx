@@ -39,6 +39,7 @@ function previewWith(inOpenSession: boolean): GuestDeletionPreview {
 			lottery_odds_changes: 0,
 			guest_notes: 0,
 			guest_devices: 0,
+			guest_acknowledgements: 0,
 		},
 	};
 }

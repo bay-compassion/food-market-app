@@ -51,6 +51,7 @@ function previewWith(overrides: Partial<GuestDeletionPreview> = {}): GuestDeleti
 			lottery_odds_changes: 0,
 			guest_notes: 0,
 			guest_devices: 0,
+			guest_acknowledgements: 0,
 		},
 		...overrides,
 	};

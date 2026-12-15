@@ -372,6 +372,14 @@ describe('guests handler GET /guests/:guestId (profile)', () => {
 				createdAt: new Date('2026-11-26T17:02:00Z'),
 			},
 		]);
+		queueResult([
+			{
+				statement: 'food-need',
+				version: 1,
+				locale: 'es',
+				acknowledgedAt: new Date('2026-11-26T17:01:00Z'),
+			},
+		]);
 
 		// Act
 		const response = await handler(request('GET', { path: `/${guestId}` }));
@@ -387,6 +395,14 @@ describe('guests handler GET /guests/:guestId (profile)', () => {
 					calledAt: '2026-11-26T18:48:00.000Z',
 					servedAt: null,
 					createdAt: '2026-11-26T17:02:00.000Z',
+				},
+			],
+			acknowledgements: [
+				{
+					statement: 'food-need',
+					version: 1,
+					locale: 'es',
+					acknowledgedAt: '2026-11-26T17:01:00.000Z',
 				},
 			],
 		});

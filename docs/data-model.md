@@ -1,4 +1,4 @@
-<!-- diagram-sources: db/schema.mts=37ad2acac519 -->
+<!-- diagram-sources: db/schema.mts=42388d35785a -->
 
 # Database structure
 
@@ -37,6 +37,7 @@ erDiagram
     market_events |o--o{ lottery_odds_changes : "scopes"
     guests ||--o{ guest_notes : "has noted by staff"
     guests ||--o{ guest_devices : "was held by"
+    guests ||--o{ guest_acknowledgements : "accepted"
     market_events |o--o{ guest_notes : "was open for"
     guest_note_categories |o--o{ guest_notes : "files"
 
@@ -271,6 +272,16 @@ erDiagram
         timestamptz last_seen_at
     }
 
+    guest_acknowledgements {
+        uuid id PK
+        uuid guest_id FK "cascade delete"
+        text statement "AcknowledgementStatement id, e.g. food-need"
+        integer version "the statement's version the guest was shown"
+        text locale "the language it was read in"
+        uuid install_id "nullable; the browser it came from"
+        timestamptz acknowledged_at
+    }
+
     guest_claims {
         uuid id PK
         uuid guest_id FK "unique; cascade delete"
@@ -350,6 +361,13 @@ A few things the diagram can't show on its own:
   guests under one install ID are one browser that lost its device token, or a phone several people
   share; several install IDs under one guest are one person's several browsers. Nothing reads it in
   the app yet: it is there to be queried, and later to feed the warehouse's reconciliation.
+- **`guest_acknowledgements` records each time a guest accepted a statement before asking for
+  food** — today the "Before You Enter the Lottery" statement, asked before a guest's own lottery
+  or standby entry, never a worker's or a volunteer's premarket check-in. It is written in the
+  entry's own transaction, so an entry that fails records nothing. Which statements exist, their
+  current versions, and the one year an acknowledgement stands for live in
+  `AcknowledgementStatement` (`src/models/acknowledgement.ts`), not in the table. A guest asked
+  again gains a row. Append-only; it goes when the guest does.
 - **`guests.fake` records synthetic-data provenance.** The fake-data seed and Dev Mode scenario
   loader set it explicitly; ordinary registrations default to `false`. SMS deliveries for a fake
   guest are recorded as skipped before the Twilio transport is called. Phone-number patterns are
@@ -365,7 +383,8 @@ A few things the diagram can't show on its own:
   `visits → notification_deliveries`, `visits → visit_events`, `guests → sms_subscriptions`,
   `guests → sms_opt_outs`, `guests → guest_claims`, `guests → guest_claim_issuances`,
   `guests → lottery_odds_changes`,
-  `guests → guest_notes`, `guests → guest_devices`, and `market_events → lottery_odds_changes`
+  `guests → guest_notes`, `guests → guest_devices`, `guests → guest_acknowledgements`, and
+  `market_events → lottery_odds_changes`
   cascade on delete.**
   `market_events → guest_notes` sets the note's session to null instead, so deleting a test
   session never takes a kept guest's notes with it.

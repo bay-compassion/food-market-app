@@ -32,7 +32,7 @@ lotteryRegistrationRoutes.post('/api/lottery-registration', async (context) => {
 
 	return result.ok
 		? Response.json(result.body, { status: result.status })
-		: jsonError(result.error, result.status);
+		: jsonError(result.error, result.status, result.fields);
 });
 lotteryRegistrationRoutes.all('/api/lottery-registration', methodNotAllowed);
 

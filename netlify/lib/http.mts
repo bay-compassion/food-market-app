@@ -9,8 +9,13 @@ import { flushSentry, tracedRequest } from './sentry.mjs';
 
 export const maxRequestBodyBytes = 32 * 1024;
 
-export function jsonError(message: string, status = 400): Response {
-	return Response.json({ error: message }, { status });
+/** A refusal: a sentence for a person and, when a form can point at a field, a code per field. */
+export function jsonError(
+	message: string,
+	status = 400,
+	fields?: Record<string, string>,
+): Response {
+	return Response.json(fields ? { error: message, fields } : { error: message }, { status });
 }
 
 export async function jsonBody(request: Request): Promise<unknown> {

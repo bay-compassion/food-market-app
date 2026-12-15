@@ -16,6 +16,7 @@ export const guestDataTables = [
 	'lottery_odds_changes',
 	'guest_notes',
 	'guest_devices',
+	'guest_acknowledgements',
 ] as const;
 
 export type GuestDataTable = (typeof guestDataTables)[number];

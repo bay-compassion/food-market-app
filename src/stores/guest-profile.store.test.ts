@@ -19,6 +19,7 @@ function record(guestId: string): GuestProfileRecord {
 		onPhone: true,
 		textAlerts: true,
 		visits: [],
+		acknowledgements: [],
 	};
 }
 

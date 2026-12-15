@@ -131,6 +131,7 @@ describe('GuestStore', () => {
 			phone: '555-123-4567',
 			pronunciation: '',
 			raceEthnicityAnswered: false,
+			acknowledgement: null,
 		});
 	});
 
@@ -153,6 +154,7 @@ describe('GuestStore', () => {
 			phone: '555-123-4567',
 			pronunciation: '',
 			raceEthnicityAnswered: false,
+			acknowledgement: null,
 		});
 	});
 
@@ -186,6 +188,7 @@ describe('GuestStore', () => {
 			phone: '555-000-0000',
 			pronunciation: 'AH-ree',
 			raceEthnicityAnswered: false,
+			acknowledgement: null,
 		});
 	});
 
@@ -207,8 +210,52 @@ describe('GuestStore', () => {
 			...savedIdentity,
 			pronunciation: '',
 			raceEthnicityAnswered: false,
+			acknowledgement: null,
 		});
 		expect(register).not.toHaveBeenCalled();
+	});
+
+	it('keeps the acknowledgement the server reported, and forgets it when asked to', async () => {
+		// Arrange
+		const storage = new StorageService();
+
+		storage.clear();
+		const acknowledgement = {
+			statement: 'food-need',
+			version: 1,
+			acknowledgedAt: '2026-12-14T17:00:00.000Z',
+		};
+		const register = vi.fn().mockResolvedValue({
+			id: 'visit-1',
+			status: 'registered',
+			visitToken: 'token-1',
+			deviceToken: 'device-1',
+			acknowledgement,
+		});
+		const store = new GuestStore({ storage, register });
+
+		await store.register({
+			firstName: 'Ari',
+			lastName: 'Guest',
+			phone: '555-123-4567',
+			ageRange: '18-29',
+			householdSize: 1,
+			childrenCount: 0,
+			seniorsCount: 0,
+			locale: 'en',
+			marketEventId: 'event-1',
+			answers: {},
+			source: 'self',
+		});
+
+		// Act
+		const restored = new GuestStore({ storage }).identity?.acknowledgement;
+
+		store.clearAcknowledgement();
+
+		// Assert
+		expect(restored).toEqual(acknowledgement);
+		expect(new GuestStore({ storage }).identity?.acknowledgement).toBeNull();
 	});
 
 	it('exposes the saved device ID', () => {
@@ -330,6 +377,7 @@ describe('GuestStore', () => {
 			phone: '555-123-4567',
 			pronunciation: '',
 			raceEthnicityAnswered: false,
+			acknowledgement: null,
 		});
 	});
 
@@ -351,6 +399,7 @@ describe('GuestStore', () => {
 			phone: '555-123-4567',
 			pronunciation: '',
 			raceEthnicityAnswered: false,
+			acknowledgement: null,
 		});
 	});
 
@@ -566,6 +615,7 @@ describe('GuestStore.adopt', () => {
 			phone: '510-555-0123',
 			pronunciation: '',
 			raceEthnicityAnswered: false,
+			acknowledgement: null,
 		});
 	});
 });

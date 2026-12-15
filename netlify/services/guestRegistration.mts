@@ -4,6 +4,11 @@ import { z } from 'zod';
 import { db } from '../../db/index.mjs';
 import { marketEvents, registrationQuestions, visits } from '../../db/schema.mjs';
 import {
+	AcknowledgementStatement,
+	type Acknowledgement,
+	type AcknowledgementRecord,
+} from '../../src/models/acknowledgement.js';
+import {
 	HouseholdComposition,
 	householdCounts,
 	type HouseholdCount,
@@ -20,6 +25,7 @@ import {
 import { SessionTimeline } from '../../src/models/session-timeline.js';
 import { ageRanges } from '../../src/services/ageRanges.js';
 import {
+	admissionNeedsAcknowledgement,
 	admissionNeedsQueuePosition,
 	admissionTakesStandbyNumber,
 	admissionTakesLotteryWeight,
@@ -33,12 +39,14 @@ import { normalizeLotteryWeight } from '../../src/services/lotteryWeight.js';
 import type { VisitEventActor } from '../../src/services/visit-events.js';
 import type { VisitStatus } from '../../src/services/visitStateMachine.js';
 import { tracedQuery } from '../lib/sentry.mjs';
+import { acknowledgementEnforced, GuestAcknowledgements } from './guest-acknowledgements.mjs';
 import type { GuestDevice } from './guest-devices.mjs';
 import {
 	deviceTokenSchema,
 	findGuestByDeviceToken,
 	guestIdentitySchema,
 	persistGuestInformation,
+	type Transaction,
 } from './guest-information.mjs';
 import { issueDeviceToken, issueVisitToken, normalizePhone } from './guestCredentials.mjs';
 import { locationById } from './marketLocation.mjs';
@@ -118,6 +126,20 @@ const raceEthnicitySchema = z
 		return answer?.isAnswered ? answer.answer : undefined;
 	});
 
+/**
+ * The statement a guest's phone says they have just accepted. Anything but the current version of a
+ * statement that exists is dropped rather than refused: the entry is then treated as carrying none.
+ */
+const acknowledgementSchema = z
+	.object({ statement: z.string(), version: z.number().int() })
+	.optional()
+	.catch(undefined)
+	.transform((sent) => {
+		const statement = sent ? AcknowledgementStatement.byId(sent.statement) : null;
+
+		return statement?.version === sent?.version ? (statement ?? undefined) : undefined;
+	});
+
 /** A worker adding a guest from the admin console, which has no device credential to offer. */
 const adminSubmissionSchema = withHousehold(
 	submissionFields.extend({
@@ -139,6 +161,8 @@ const selfSubmissionSchema = withHousehold(
 		deviceToken: deviceTokenSchema,
 		// Asked of the guest alone: a worker adding someone never answers this for them.
 		raceEthnicity: raceEthnicitySchema,
+		// Accepted by the guest alone, before their own lottery or standby entry.
+		acknowledgement: acknowledgementSchema,
 	}),
 );
 
@@ -270,9 +294,14 @@ export type RegisterGuestResult =
 				deviceToken?: string;
 				/** Whether the guest's record holds an answer, so their phone stops asking. */
 				raceEthnicityAnswered: boolean;
+				/**
+				 * The guest's current acknowledgement, so their phone knows when to ask again; `null` when
+				 * they have none. Absent for an entry that does not ask, so a phone keeps what it knew.
+				 */
+				acknowledgement?: AcknowledgementRecord | null;
 			};
 	  }
-	| { ok: false; status: number; error: string };
+	| { ok: false; status: number; error: string; fields?: Record<string, string> };
 
 export function parseSubmission(value: unknown): GuestSubmission | null {
 	const validation = validateSubmission(value);
@@ -308,6 +337,12 @@ const standbyConvertible: VisitStatus[] = ['not_placed', 'cancelled', 'no_show']
 
 /** Thrown inside the registration's transaction when its standby ticket can't be spent. */
 class StandbyTicketRefused extends Error {}
+
+/**
+ * Thrown inside the registration's transaction when a guest's entry needs an acknowledgement they
+ * have not given, so nothing the entry wrote — a new guest, the visit, a spent ticket — is kept.
+ */
+class AcknowledgementRequired extends Error {}
 
 /**
  * The statuses a guest's own visit can be moved to the premarket from: every one but `served`. A
@@ -528,6 +563,11 @@ export async function registerGuest(
 					await options.device?.recordFor(tx, guest.id, 'registration');
 				}
 
+				const acknowledgement =
+					submission.source === 'self' && admissionNeedsAcknowledgement(admission)
+						? await settleAcknowledgement(tx, guest.id, submission, options.device ?? null)
+						: undefined;
+
 				// Only a guest going straight into the line, or onto standby, needs a number now. Everyone
 				// else is either still pre-lottery and gets theirs from `runLottery`, or is not queued at all.
 				const addsByHand = !existingVisit && submission.source === 'admin';
@@ -694,6 +734,9 @@ export async function registerGuest(
 					visitToken: submission.source === 'self' ? visitCredential.token : undefined,
 					deviceToken: deviceCredential?.token,
 					raceEthnicityAnswered: Boolean(guest.raceEthnicity?.length),
+					...(acknowledgement === undefined
+						? {}
+						: { acknowledgement: acknowledgement?.toRecord() ?? null }),
 				};
 			})
 			.catch((cause: unknown) => {
@@ -705,9 +748,22 @@ export async function registerGuest(
 					return 'ticket_spent' as const;
 				}
 
+				if (cause instanceof AcknowledgementRequired) {
+					return 'acknowledgement_required' as const;
+				}
+
 				throw cause;
 			}),
 	);
+
+	if (registration === 'acknowledgement_required') {
+		return {
+			ok: false,
+			status: 409,
+			error: 'Please read and accept the statement before entering.',
+			fields: { acknowledgement: 'required' },
+		};
+	}
 
 	if (registration === 'ticket_spent') {
 		return { ok: false, status: 409, error: 'This standby ticket has already been used.' };
@@ -729,4 +785,32 @@ export async function registerGuest(
 	}
 
 	return { ok: true, status: existingVisit ? 200 : 201, body: registration };
+}
+
+/**
+ * Records the acknowledgement a guest's entry carries, or else finds the one they gave before. Returns
+ * it while it stands, and `null` when there is none — which refuses the entry once
+ * `ACKNOWLEDGEMENT_ENFORCED` is on.
+ */
+async function settleAcknowledgement(
+	tx: Transaction,
+	guestId: string,
+	submission: Extract<GuestSubmission, { source: 'self' }>,
+	device: GuestDevice | null,
+): Promise<Acknowledgement | null> {
+	const statement = AcknowledgementStatement.foodNeed;
+	const acknowledgements = new GuestAcknowledgements(tx, guestId);
+	const acknowledgement = submission.acknowledgement
+		? await acknowledgements.record(submission.acknowledgement, {
+				locale: submission.locale,
+				installId: device?.installId ?? null,
+			})
+		: await acknowledgements.latest(statement);
+	const current = acknowledgement?.isCurrentAt(new Date()) ? acknowledgement : null;
+
+	if (!current && acknowledgementEnforced()) {
+		throw new AcknowledgementRequired();
+	}
+
+	return current;
 }

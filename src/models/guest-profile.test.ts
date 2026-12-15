@@ -25,7 +25,10 @@ function visit(overrides: Partial<GuestProfileVisit> = {}): GuestProfileVisit {
 	};
 }
 
-function profileWith(visits: GuestProfileVisit[]): GuestProfile {
+function profileWith(
+	visits: GuestProfileVisit[],
+	acknowledgements: GuestProfileRecord['acknowledgements'] = [],
+): GuestProfile {
 	const record: GuestProfileRecord = {
 		guestId: 'guest-1',
 		firstName: 'Maria',
@@ -37,6 +40,7 @@ function profileWith(visits: GuestProfileVisit[]): GuestProfile {
 		onPhone: true,
 		textAlerts: true,
 		visits,
+		acknowledgements,
 	};
 
 	return new GuestProfile(record);
@@ -149,5 +153,46 @@ describe('GuestProfile', () => {
 	it('writes the guest’s initials', () => {
 		// Arrange, Act, Assert
 		expect(profileWith([]).initials).toBe('ML');
+	});
+});
+
+describe('GuestProfile acknowledgements', () => {
+	it('reads the latest acknowledgement of the statement asked before an entry', () => {
+		// Arrange
+		const profile = profileWith(
+			[],
+			[
+				{
+					statement: 'food-need',
+					version: 1,
+					locale: 'es',
+					acknowledgedAt: '2026-11-19T17:00:00Z',
+				},
+				{
+					statement: 'food-need',
+					version: 1,
+					locale: 'en',
+					acknowledgedAt: '2025-11-01T17:00:00Z',
+				},
+			],
+		);
+
+		// Act
+		const latest = profile.latestAcknowledgement;
+
+		// Assert
+		expect(profile.acknowledgements.map(({ locale }) => locale)).toEqual(['es', 'en']);
+		expect(latest?.acknowledgedAt.toISOString()).toBe('2026-11-19T17:00:00.000Z');
+	});
+
+	it('has none for a guest who never acknowledged it', () => {
+		// Arrange
+		const profile = profileWith([]);
+
+		// Act
+		const latest = profile.latestAcknowledgement;
+
+		// Assert
+		expect(latest).toBeNull();
 	});
 });

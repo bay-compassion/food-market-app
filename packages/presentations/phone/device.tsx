@@ -197,6 +197,8 @@ export class PhoneDevice implements PhoneHandle {
 		}
 
 		runInAction(() => {
+			// The guide does not narrate the yearly statement, so its guest has already read it.
+			store.registration.acknowledgement.accept();
 			store.registration.updateGuest(scene.form);
 			store.registration.isSubmitting = scene.submitting;
 		});

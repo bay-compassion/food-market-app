@@ -81,7 +81,7 @@ test(
 
 		// Skipping counts as having seen it, so it is not offered again.
 		await page.reload();
-		await expect(page.getByRole('button', { name: 'Join the lottery' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Before You Enter the Lottery' })).toBeVisible();
 		await expect(page.getByRole('alertdialog')).not.toBeVisible();
 
 		await page.getByRole('button', { name: 'Open menu' }).click();
@@ -112,7 +112,7 @@ test(
 			['Sign-up opens', clock, appBarBottom],
 			[
 				'Fill in the form',
-				page.locator('[data-tour="registration-form"] legend').first(),
+				page.locator('[data-tour="registration-form"] :is(h2, legend)').first(),
 				pinnedBottom,
 			],
 		] as const) {
@@ -143,7 +143,7 @@ test(
 			.getByRole('button', { name: 'English' })
 			.click();
 
-		await expect(page.getByRole('button', { name: 'Join the lottery' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Before You Enter the Lottery' })).toBeVisible();
 		await expect(page.getByRole('alertdialog')).not.toBeVisible();
 
 		await page.getByRole('button', { name: 'Open menu' }).click();

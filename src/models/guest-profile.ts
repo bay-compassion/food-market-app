@@ -3,6 +3,11 @@ import type { AdminGuest } from '../services/admin-api.ts';
 import type { AgeRange } from '../services/ageRanges.ts';
 import type { VisitTrack } from '../services/visit-track.ts';
 import type { VisitStatus } from '../services/visitStateMachine.ts';
+import {
+	Acknowledgement,
+	AcknowledgementStatement,
+	type AcknowledgementRecord,
+} from './acknowledgement.ts';
 
 /** One of a guest's visits, as their profile reads it. Timestamps are ISO strings. */
 export type GuestProfileVisit = {
@@ -45,6 +50,17 @@ export type GuestProfileRecord = {
 	/** Whether the guest gets text alerts: they consented and have not since opted out. */
 	textAlerts: boolean;
 	visits: GuestProfileVisit[];
+	/** Every statement the guest accepted before an entry, newest first. */
+	acknowledgements: GuestProfileAcknowledgementRecord[];
+};
+
+/** One acknowledgement as the profile reports it: what was accepted, when, and in which language. */
+export type GuestProfileAcknowledgementRecord = AcknowledgementRecord & { locale: Locale };
+
+/** One acknowledgement on the profile, read through `Acknowledgement`. */
+export type GuestProfileAcknowledgement = {
+	acknowledgement: Acknowledgement;
+	locale: Locale;
 };
 
 /**
@@ -128,6 +144,24 @@ export class GuestProfile {
 	/** When the guest was first put on record. */
 	get createdAt(): Date {
 		return new Date(this.record.createdAt);
+	}
+
+	/** Every acknowledgement the guest gave, newest first; any the model cannot read are left out. */
+	get acknowledgements(): GuestProfileAcknowledgement[] {
+		return this.record.acknowledgements.flatMap((record) => {
+			const acknowledgement = Acknowledgement.from(record);
+
+			return acknowledgement ? [{ acknowledgement, locale: record.locale }] : [];
+		});
+	}
+
+	/** The latest acknowledgement of the statement asked before an entry; `null` if never given. */
+	get latestAcknowledgement(): Acknowledgement | null {
+		return (
+			this.acknowledgements.find(
+				({ acknowledgement }) => acknowledgement.statement === AcknowledgementStatement.foodNeed.id,
+			)?.acknowledgement ?? null
+		);
 	}
 
 	/** Every visit, newest first. */

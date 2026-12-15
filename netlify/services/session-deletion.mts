@@ -18,6 +18,7 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 
 import type { db as appDatabase } from '../../db/index.mjs';
 import {
+	guestAcknowledgements,
 	guestDevices,
 	guestNotes,
 	guests,
@@ -308,6 +309,9 @@ export class SessionDeletion {
 				: 0,
 			guest_devices: sessionOnlyIds.length
 				? await tally(guestDevices, inArray(guestDevices.guestId, sessionOnlyIds))
+				: 0,
+			guest_acknowledgements: sessionOnlyIds.length
+				? await tally(guestAcknowledgements, inArray(guestAcknowledgements.guestId, sessionOnlyIds))
 				: 0,
 		};
 

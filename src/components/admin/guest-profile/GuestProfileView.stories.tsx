@@ -65,6 +65,20 @@ const regular: GuestProfileRecord = {
 	createdAt: '2025-03-12T17:00:00.000Z',
 	onPhone: true,
 	textAlerts: true,
+	acknowledgements: [
+		{
+			statement: 'food-need',
+			version: 1,
+			locale: 'es',
+			acknowledgedAt: '2026-11-12T16:58:00.000Z',
+		},
+		{
+			statement: 'food-need',
+			version: 1,
+			locale: 'en',
+			acknowledgedAt: '2025-10-04T16:52:00.000Z',
+		},
+	],
 	visits: [
 		visit({
 			id: 'today',
@@ -394,6 +408,7 @@ export const NoVisitYet: Story = {
 			lastName: 'Gutierrez',
 			pronunciation: null,
 			visits: [],
+			acknowledgements: [],
 		},
 	},
 	play: async ({ canvas }) => {

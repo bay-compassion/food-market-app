@@ -1,6 +1,7 @@
 import { runInAction } from 'mobx';
 
 import { installId } from '../install-id.ts';
+import { Acknowledgement, type AcknowledgementRecord } from '../models/acknowledgement.ts';
 import { GuestName } from '../models/guest-name.ts';
 import {
 	submitGuestRegistration,
@@ -21,6 +22,12 @@ export type GuestIdentity = Pick<GuestRegistrationInput, 'firstName' | 'lastName
 	 * answer itself is never kept on the phone.
 	 */
 	raceEthnicityAnswered: boolean;
+	/**
+	 * The guest's latest acknowledgement of the statement asked before an entry, as the server last
+	 * said; `null` when it said they have none, or never said. Decides whether this phone shows the
+	 * statement — the server still refuses an entry without one it holds.
+	 */
+	acknowledgement: AcknowledgementRecord | null;
 };
 
 /** The identity fields a submission carries; the rest of `GuestIdentity` comes from the server. */
@@ -263,7 +270,7 @@ export class GuestStore {
 		// The claim does not say whether the record holds an answer, so the phone asks again. A
 		// fresh answer replaces the stored one, which is how any re-answer behaves.
 		this.saveIdentity(
-			{ deviceToken, raceEthnicityAnswered: false },
+			{ deviceToken, raceEthnicityAnswered: false, acknowledgement: null },
 			{ ...identity, pronunciation: identity.pronunciation ?? '' },
 		);
 		// Consent belongs to a guest, so nothing the previous guest on this phone chose may show under
@@ -281,6 +288,17 @@ export class GuestStore {
 		this.storage?.set(StorageKey.RETURNING_VISITOR, true);
 	}
 
+	/**
+	 * Forgets the acknowledgement this phone believed the guest had, once the server has refused an
+	 * entry for want of one — so the statement is shown again.
+	 */
+	clearAcknowledgement(): void {
+		if (this._identity) {
+			this._identity = { ...this._identity, acknowledgement: null };
+			this.storage?.set(StorageKey.GUEST_IDENTITY, this._identity);
+		}
+	}
+
 	async forget(): Promise<void> {
 		this.storage?.remove(StorageKey.GUEST_DEVICE_TOKEN);
 		this.storage?.remove(StorageKey.GUEST_IDENTITY);
@@ -293,7 +311,11 @@ export class GuestStore {
 
 	/** Saves the credential a registration/sign-up response issued, and the identity it carried. */
 	private saveIdentity(
-		result: { deviceToken?: string; raceEthnicityAnswered?: boolean },
+		result: {
+			deviceToken?: string;
+			raceEthnicityAnswered?: boolean;
+			acknowledgement?: AcknowledgementRecord | null;
+		},
 		input: SubmittedIdentity,
 	): void {
 		if (result.deviceToken) {
@@ -311,6 +333,11 @@ export class GuestStore {
 				// A sign-up does not say, so it keeps what the phone knew.
 				raceEthnicityAnswered:
 					result.raceEthnicityAnswered ?? this._identity?.raceEthnicityAnswered ?? false,
+				// A sign-up or a premarket check-in does not say, so it keeps what the phone knew.
+				acknowledgement:
+					result.acknowledgement === undefined
+						? (this._identity?.acknowledgement ?? null)
+						: result.acknowledgement,
 			};
 			this.storage?.set(StorageKey.GUEST_IDENTITY, this._identity);
 		}
@@ -600,6 +627,11 @@ export class GuestStore {
 				// Absent on a phone that saved its identity before the question existed: still asked.
 				raceEthnicityAnswered:
 					'raceEthnicityAnswered' in identity && identity.raceEthnicityAnswered === true,
+				// Absent on a phone that saved its identity before the statement existed: still asked.
+				acknowledgement:
+					'acknowledgement' in identity
+						? (Acknowledgement.from(identity.acknowledgement)?.toRecord() ?? null)
+						: null,
 			};
 		}
 
