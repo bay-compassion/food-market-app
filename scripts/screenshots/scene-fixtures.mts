@@ -1,6 +1,7 @@
 import type { BrowserContext, Route } from 'playwright';
 
 import type { Locale } from '../../src/locales.js';
+import { Acknowledgement, AcknowledgementStatement } from '../../src/models/acknowledgement.js';
 import type { CurrentVisit } from '../../src/services/guestVisitApi.js';
 import { SessionStatusEnum } from '../../src/services/sessionStateMachine.js';
 import { StorageKey } from '../../src/services/storage.service.js';
@@ -73,7 +74,14 @@ export class SceneFixtures {
 
 		if (guest === 'identified') {
 			entries[StorageKey.GUEST_DEVICE_TOKEN] = JSON.stringify('screenshots-device-token');
-			entries[StorageKey.GUEST_IDENTITY] = JSON.stringify(fictionalGuest);
+			// The guest accepted the yearly statement today, so their screens open on the form.
+			const { foodNeed } = AcknowledgementStatement;
+			const acknowledgement = new Acknowledgement(foodNeed.id, foodNeed.version, this.now);
+
+			entries[StorageKey.GUEST_IDENTITY] = JSON.stringify({
+				...fictionalGuest,
+				acknowledgement: acknowledgement.toRecord(),
+			});
 		}
 
 		if (visit) {

@@ -57,6 +57,12 @@ export type ScreenshotStep = {
 	market?: SessionStatusEnum | null;
 	visit?: VisitScene;
 	server?: ServerScene;
+	/**
+	 * The guest taps "I Understand" on the yearly statement before the screen. A guest with no saved
+	 * identity is always shown it before the lottery form; an `identified` guest has already
+	 * accepted it.
+	 */
+	acceptsStatement?: boolean;
 	/** What a guest does after the screen has settled, before it is captured. */
 	interact?: (page: Page, copy: Translation) => Promise<void>;
 	/**
