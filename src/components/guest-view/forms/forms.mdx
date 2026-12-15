@@ -2,6 +2,7 @@ import { Meta, Story } from '@storybook/addon-docs/blocks';
 
 import * as LotteryForm from './GuestLotteryForm.stories.tsx';
 import * as CombinedForm from './GuestCombinedForm.stories.tsx';
+import * as Acknowledgement from './AcknowledgementStep.stories.tsx';
 import * as RaceEthnicity from './RaceEthnicityFields.stories.tsx';
 
 <Meta title="Guest Review/Forms" tags={['review']} />
@@ -11,6 +12,21 @@ import * as RaceEthnicity from './RaceEthnicityFields.stories.tsx';
 Guests enter the lottery when registration opens. A new guest fills in their name, phone number,
 and household details together. On later visits, the phone remembers their information and the guest
 checks their household details before entering again.
+
+## Read the statement before entering
+
+Before entering the lottery or joining standby, a guest reads a short statement. It says the pantry
+is an emergency food program and that some rescued food may be past its "best by" date. It asks the
+guest to check food before eating it, and links to two guides to how long food keeps: the food
+bank's poster "Is My Food Okay to Eat?" (in Spanish for Spanish speakers, in English for everyone
+else) and the federal government's food safety charts on FoodSafety.gov, which are in English. By
+tapping "I Understand", the guest confirms that their household needs food assistance. The form
+opens next.
+
+The acknowledgement is recorded only when the entry goes through. The guest is asked again after a
+year, or when the statement changes. Staff can see each guest's acknowledgements on their profile.
+
+<Story of={Acknowledgement.Lottery} />
 
 ## Enter the lottery without saved information
 

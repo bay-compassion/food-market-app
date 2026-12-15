@@ -497,6 +497,40 @@ export const guestDevices = pgTable(
 	],
 );
 
+/**
+ * Every time a guest accepted a statement before asking for food — today the "Before You Enter the
+ * Lottery" statement, asked before a lottery or standby entry from the guest's own phone. Which
+ * statements exist, their current versions, and how long an acknowledgement stands are in
+ * `AcknowledgementStatement` (`src/models/acknowledgement.ts`), not here. Append-only: a guest asked
+ * again a year on, or for a new version, gains a row, and nothing updates or deletes one except
+ * deleting the guest.
+ */
+export const guestAcknowledgements = pgTable(
+	'guest_acknowledgements',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		guestId: uuid('guest_id')
+			.notNull()
+			.references(() => guests.id, { onDelete: 'cascade' }),
+		/** `AcknowledgementStatement.id`. */
+		statement: text('statement').notNull(),
+		/** The version of the statement the guest was shown. */
+		version: integer('version').notNull(),
+		/** The language the guest read it in. */
+		locale: text('locale').notNull(),
+		/** The browser it came from (`src/install-id.ts`), when it sent a well-formed install ID. */
+		installId: uuid('install_id'),
+		acknowledgedAt: timestamp('acknowledged_at', { withTimezone: true }).notNull().defaultNow(),
+	},
+	(table) => [
+		index('guest_acknowledgements_guest_idx').on(
+			table.guestId,
+			table.statement,
+			table.acknowledgedAt,
+		),
+	],
+);
+
 export const pushSubscriptions = pgTable(
 	'push_subscriptions',
 	{

@@ -37,6 +37,21 @@ describe('SceneFixtures', () => {
 		});
 	});
 
+	it('has an identified guest already accept the statement, so the form shows', () => {
+		// Arrange
+		const fixtures = fixturesFor({ guest: 'identified' });
+
+		// Act
+		const identity = JSON.parse(fixtures.storage[StorageKey.GUEST_IDENTITY] ?? '');
+
+		// Assert
+		expect(identity.acknowledgement).toEqual({
+			statement: 'food-need',
+			version: 1,
+			acknowledgedAt: screenshotClock.toISOString(),
+		});
+	});
+
 	it('holds a visit token only when the beat has a visit', () => {
 		// Arrange
 		const without = fixturesFor({ guest: 'identified' });

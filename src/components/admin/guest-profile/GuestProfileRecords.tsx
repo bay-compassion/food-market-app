@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { adminTranslations } from '../../../adminLocales';
 import type { GuestProfile } from '../../../models/guest-profile';
 import { useRootStore } from '../../../stores/react/store-context';
+import { AcknowledgementsCard } from './AcknowledgementsCard';
 import { AppAccessCard } from './AppAccessCard';
 import { ProfileCard } from './ProfileCard';
 import { RelatedRecordsCard } from './RelatedRecordsCard';
@@ -30,9 +31,9 @@ const StewardsOnly = styled(ProfileCard)`
 `;
 
 /**
- * The Records tab: the other records linked to this guest, whether their record is on a phone,
- * for a steward the way to their odds, and for the data steward (`delete:guest-data`) permanent
- * deletion, which opens the dashboard's typed-confirmation dialog.
+ * The Records tab: the other records linked to this guest, whether their record is on a phone, the
+ * statements they accepted, for a steward the way to their odds, and for the data steward
+ * (`delete:guest-data`) permanent deletion, which opens the dashboard's typed-confirmation dialog.
  */
 export const GuestProfileRecords = observer(function GuestProfileRecords({
 	profile,
@@ -48,6 +49,7 @@ export const GuestProfileRecords = observer(function GuestProfileRecords({
 		<>
 			<RelatedRecordsCard onOpenGuest={onOpenGuest} />
 			<AppAccessCard profile={profile} />
+			<AcknowledgementsCard profile={profile} />
 			{admin.can('read:stewardship') ? (
 				<StewardsOnly aria-labelledby="guest-profile-odds">
 					<header>

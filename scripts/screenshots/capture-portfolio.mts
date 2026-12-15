@@ -22,6 +22,7 @@ try {
 	const registration: ScreenshotStep = {
 		id: 'registration',
 		market: SessionStatusEnum.REGISTRATION_OPEN,
+		acceptsStatement: true,
 		anchor: (copy) => copy.guestView.forms.lotteryLegend,
 	};
 	const waiting: ScreenshotStep = {

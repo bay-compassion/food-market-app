@@ -3,9 +3,13 @@ import { runInAction } from 'mobx';
 import type { GuestFormState } from '../components/types.ts';
 import { GuestName, type GuestNameIssue } from '../models/guest-name.ts';
 import { HouseholdComposition } from '../models/household-composition.ts';
-import type { GuestRegistrationResult } from '../services/guestVisitApi.ts';
+import {
+	AcknowledgementRequiredError,
+	type GuestRegistrationResult,
+} from '../services/guestVisitApi.ts';
 import { makeReactive } from '../services/make-reactive.ts';
 import { StorageKey, StorageService } from '../services/storage.service.ts';
+import { AcknowledgementEntryStore } from './acknowledgement-entry.store.ts';
 import type { GuestStore } from './guest.store.ts';
 import type { SessionQuestion } from './market-session.store.ts';
 import { RaceEthnicityEntryStore } from './race-ethnicity-entry.store.ts';
@@ -15,6 +19,8 @@ export type RegistrationSubmitResult =
 	| { kind: 'registered'; registration: GuestRegistrationResult }
 	/** A name or the household counts are not valid; the form shows why next to each field. */
 	| { kind: 'invalid' }
+	/** The server holds no current acknowledgement, so the statement is shown again. */
+	| { kind: 'acknowledgement-required' }
 	| { kind: 'error' };
 
 /**
@@ -59,6 +65,8 @@ export class RegistrationStore {
 	householdDraft: HouseholdFormValues | null = null;
 	/** How the guest describes themselves, asked until their record holds an answer. */
 	readonly raceEthnicity: RaceEthnicityEntryStore;
+	/** The statement a guest accepts before a lottery or standby entry, asked once a year. */
+	readonly acknowledgement: AcknowledgementEntryStore;
 	/** The pronunciation the form started from, to tell whether the guest changed it. */
 	private initialPronunciation = '';
 
@@ -70,9 +78,15 @@ export class RegistrationStore {
 	) {
 		this.storage = options.storage === undefined ? new StorageService() : options.storage;
 		this.raceEthnicity = new RaceEthnicityEntryStore(guestStore);
+		this.acknowledgement = new AcknowledgementEntryStore(guestStore);
 		this.guest = this.prefillGuest();
 
-		return makeReactive(this, { guestStore: false, storage: false, raceEthnicity: false });
+		return makeReactive(this, {
+			guestStore: false,
+			storage: false,
+			raceEthnicity: false,
+			acknowledgement: false,
+		});
 	}
 
 	/**
@@ -265,6 +279,9 @@ export class RegistrationStore {
 		// Only a guest entering the lottery is asked how they describe themselves.
 		const entersLottery = !options.premarket && !options.standbyTicket;
 		const raceEthnicity = context === 'queue' && entersLottery ? this.raceEthnicity : null;
+		// A guest asking for food — the lottery or standby — accepts the statement; a volunteer does not.
+		const acknowledgement =
+			context === 'queue' && !options.premarket ? this.acknowledgement.submission : undefined;
 
 		if (
 			!this.hasValidNames ||
@@ -299,6 +316,7 @@ export class RegistrationStore {
 				marketEventId,
 				answers: this.registrationAnswers,
 				raceEthnicity: raceEthnicity?.answer,
+				...(acknowledgement ? { acknowledgement } : {}),
 				source: 'self',
 				...(options.premarket ? { premarket: true } : {}),
 				...(options.standbyTicket ? { standbyTicket: options.standbyTicket } : {}),
@@ -317,10 +335,17 @@ export class RegistrationStore {
 				// What was just saved is next market's to confirm, not this one's to carry over.
 				this.savedHouseholdReview = 'pending';
 				this.raceEthnicity.reset();
+				this.acknowledgement.reset();
 			});
 
 			return { kind: 'registered', registration };
-		} catch {
+		} catch (error) {
+			if (error instanceof AcknowledgementRequiredError) {
+				runInAction(() => this.acknowledgement.askAgain());
+
+				return { kind: 'acknowledgement-required' };
+			}
+
 			runInAction(() => (this.submissionError = true));
 
 			return { kind: 'error' };

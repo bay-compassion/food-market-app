@@ -18,8 +18,13 @@ const marketOverview = {
 	counts: {},
 };
 
-function renderGuestView() {
+function renderGuestView({ acknowledged = true } = {}) {
 	const store = new RootStore();
+
+	// The guest has read the yearly statement, so the form shows, unless a test is about it.
+	if (acknowledged) {
+		store.registration.acknowledgement.accept();
+	}
 
 	return renderWithApp(<GuestView />, {
 		store,
@@ -112,6 +117,26 @@ describe('GuestView', () => {
 		);
 		expect(container.textContent).toContain('Welcome to the community food market');
 		expect(screen.queryByRole('button', { name: 'Save my information' })).toBeNull();
+	});
+
+	it('asks a guest to read the statement before the registration form', async () => {
+		// Arrange
+		vi.stubGlobal('fetch', fetchRespondingWith({}));
+		const copy = translations.en.guestView.forms.acknowledgement;
+		let container!: HTMLElement;
+
+		await act(async () => {
+			({ container } = renderGuestView({ acknowledged: false }));
+		});
+		await screen.findByRole('heading', { name: copy.heading });
+		expect(container.textContent).not.toContain('Number of people in your household');
+
+		// Act
+		await userEvent.click(screen.getByRole('button', { name: copy.confirm }));
+
+		// Assert
+		expect(screen.queryByRole('heading', { name: copy.heading })).toBeNull();
+		expect(container.textContent).toContain('Number of people in your household');
 	});
 
 	it('does not offer a separate signup when market status cannot be retrieved', async () => {

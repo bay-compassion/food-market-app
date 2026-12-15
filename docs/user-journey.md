@@ -1,4 +1,4 @@
-<!-- diagram-sources: src/App.tsx=6363ace2db8e, src/components/guest-view/GuestView.tsx=aa774ba416e7, src/components/routes/SignupView.tsx=1c07d6f24789, src/stores/guest.store.ts=003cdb0ce8ee, src/stores/registration.store.ts=0348d5067fe5, src/services/guestVisitApi.ts=3766156f29f1, src/stores/visit.store.ts=cca002158b4c, src/stores/root.store.ts=1f84973c8469, src/stores/market-session.store.ts=e720eb6b2c55, src/services/page-visibility-poller.ts=723686dcbca6, netlify/services/guest-information.mts=a24710bd9062, netlify/services/guestRegistration.mts=c8a11a11fd5c, netlify/routes/guests/guest-information.mts=ab76115e347e, netlify/routes/guests/lottery-registration.mts=f17577243ba5, netlify/routes/guests/visit.mts=f944335b9808, netlify/routes/notifications/sms-subscription.mts=ae75f502e673, src/components/routes/ClaimView.tsx=b1b51dad524d, src/components/guest-view/identity/GuestClaimCard.tsx=69e4db8bdc17, src/stores/guest-claim.store.ts=39b435cc1f12, netlify/services/guest-claim.mts=2a5168b7c828, netlify/routes/guests/guest-claim.mts=450a115743c2, src/components/premarket/PremarketPage.tsx=3b8e51502a43, src/stores/premarket-entry.store.ts=b02fa43fa33f, netlify/routes/guests/premarket-registration.mts=7b25efb4beec, src/components/guest-view/identity/GuestIdentityMenu.tsx=915e535d4cc2, src/components/ui/app-bar/AppBarMenu.tsx=791de5d1c4c3, src/components/guest-view/GuestVisitState.tsx=3df5aa71fcd2, src/components/guest-view/home-screen/HomeScreenOffer.tsx=c16731649706, src/components/hooks/use-home-screen-install-enabled.ts=2437fef0de4b, src/stores/pwa-install.store.ts=3d3a41ed7e7b, src/pwa/install-environment.ts=ad27bec13e49, src/pwa/home-screen-handoff.ts=ef2edb856809, public/manifest.webmanifest=28377ddc5af4 -->
+<!-- diagram-sources: src/App.tsx=6363ace2db8e, src/components/guest-view/GuestView.tsx=aa774ba416e7, src/components/routes/SignupView.tsx=1c07d6f24789, src/stores/guest.store.ts=5a1fec7294a3, src/stores/registration.store.ts=1ff2892090d7, src/services/guestVisitApi.ts=f2c94109f612, src/stores/visit.store.ts=cca002158b4c, src/stores/root.store.ts=1f84973c8469, src/stores/market-session.store.ts=e720eb6b2c55, src/services/page-visibility-poller.ts=723686dcbca6, netlify/services/guest-information.mts=a24710bd9062, netlify/services/guestRegistration.mts=9678a8420412, netlify/routes/guests/guest-information.mts=ab76115e347e, netlify/routes/guests/lottery-registration.mts=561425e5376e, netlify/routes/guests/visit.mts=f944335b9808, netlify/routes/notifications/sms-subscription.mts=ae75f502e673, src/components/routes/ClaimView.tsx=b1b51dad524d, src/components/guest-view/identity/GuestClaimCard.tsx=69e4db8bdc17, src/stores/guest-claim.store.ts=39b435cc1f12, netlify/services/guest-claim.mts=2a5168b7c828, netlify/routes/guests/guest-claim.mts=450a115743c2, src/components/premarket/PremarketPage.tsx=3b8e51502a43, src/stores/premarket-entry.store.ts=b02fa43fa33f, netlify/routes/guests/premarket-registration.mts=7b25efb4beec, src/components/guest-view/identity/GuestIdentityMenu.tsx=915e535d4cc2, src/components/ui/app-bar/AppBarMenu.tsx=791de5d1c4c3, src/components/guest-view/GuestVisitState.tsx=3df5aa71fcd2, src/components/guest-view/home-screen/HomeScreenOffer.tsx=c16731649706, src/components/hooks/use-home-screen-install-enabled.ts=2437fef0de4b, src/stores/pwa-install.store.ts=3d3a41ed7e7b, src/pwa/install-environment.ts=ad27bec13e49, src/pwa/home-screen-handoff.ts=ef2edb856809, public/manifest.webmanifest=28377ddc5af4 -->
 
 # Guest journey
 
@@ -100,7 +100,10 @@ flowchart TD
     currentVisit -- no --> canRegister
     hasVisit -- no --> canRegister{Registration open?}
 
-    canRegister -- yes --> cachedIdentity{Cached local<br/>name and phone?}
+    canRegister -- yes --> acknowledged{Has this phone's guest accepted<br/>the current statement within the year?}
+    acknowledged -- no --> statement["Before You Enter the Lottery":<br/>the statement and "I Understand",<br/>in place of the form]
+    statement --> cachedIdentity
+    acknowledged -- yes --> cachedIdentity{Cached local<br/>name and phone?}
     cachedIdentity -- no --> combinedForm[Sign-up fields — name, an offer<br/>to add a pronunciation, phone —<br/>plus lottery-entry fields — age range,<br/>household size, children/seniors —<br/>shown together, one submit; a name<br/>that is only initials is refused]
     cachedIdentity -- "yes, but the name<br/>is only initials" --> combinedForm
     cachedIdentity -- yes --> lotteryOnlyForm[Show saved identity card<br/>and lottery-entry fields:<br/>age range, household size,<br/>children/seniors — or, when this<br/>phone saved them, a summary to<br/>confirm or change]
@@ -140,7 +143,8 @@ flowchart TD
     questions --> identity{Saved device token?}
     identity -- yes --> submit["POST /api/lottery-registration<br/>with saved token"]
     identity -- no --> firstSubmit["POST /api/lottery-registration<br/>without a device token"]
-    firstSubmit --> saveIdentity[Save entered name and phone<br/>in this browser only, and whether<br/>race and ethnicity was answered —<br/>never the answer]
+    firstSubmit --> saveIdentity[Save entered name and phone<br/>in this browser only, whether<br/>race and ethnicity was answered —<br/>never the answer — and the<br/>current acknowledgement]
+    submit -. "refused: the server holds no<br/>current acknowledgement<br/>(once ACKNOWLEDGEMENT_ENFORCED)" .-> statement
     submit --> saveIdentity
     saveIdentity --> registered[Visit created: registered]
     registered --> status
@@ -161,7 +165,7 @@ flowchart TD
     noShow -. "worker returns them<br/>to the queue" .-> waiting
 
     standbyScan([A guest at the market scans the<br/>standby code on an iPad or poster,<br/>once the lottery has drawn]) --> standbyTicket["POST /api/standby-ticket:<br/>a ticket holds the next S number;<br/>the phone keeps it and never asks again"]
-    standbyTicket --> standbyForm[Name and phone if this phone<br/>has none saved, plus household;<br/>no session questions]
+    standbyTicket -- "after the statement,<br/>when it is due" --> standbyForm[Name and phone if this phone<br/>has none saved, plus household;<br/>no session questions]
     standbyForm --> standbySubmit["POST /api/standby-registration<br/>spends the ticket; a guest the draw<br/>passed over keeps their visit"]
     standbySubmit --> standby
     standbyAdd([A worker puts a guest on standby<br/>at the queue desk, and they<br/>scan its phone QR code]) --> standby[standby card: their S number,<br/>no 'now calling' row and<br/>no Saturday timeline]

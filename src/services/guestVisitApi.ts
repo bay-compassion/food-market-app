@@ -1,4 +1,5 @@
 import type { GuestFormState } from '../components/types';
+import type { AcknowledgementRecord, AcknowledgementSubmission } from '../models/acknowledgement';
 import type { RaceEthnicityAnswer } from '../models/race-ethnicity';
 import type { VisitTrack } from './visit-track';
 import type { VisitStatus } from './visitStateMachine';
@@ -46,6 +47,8 @@ export type GuestRegistrationInput = Omit<GuestFormState, 'pronunciation'> &
 		answers: Record<string, string | number>;
 		/** Sent only while the guest is asked, and only once they have ticked something. */
 		raceEthnicity?: RaceEthnicityAnswer;
+		/** Sent only when the guest has just accepted the statement on this phone. */
+		acknowledgement?: AcknowledgementSubmission;
 		source: 'self';
 		/** A volunteer checking in for the premarket rather than entering the lottery. The server chooses the session. */
 		premarket?: boolean;
@@ -65,7 +68,34 @@ export type GuestRegistrationResult = {
 	marketEventId?: string;
 	/** Whether the guest's record holds a race and ethnicity answer, so this phone stops asking. */
 	raceEthnicityAnswered?: boolean;
+	/**
+	 * The guest's current acknowledgement, `null` when they have none. Absent for an entry that does
+	 * not ask for one — a premarket check-in — which leaves what this phone knew alone.
+	 */
+	acknowledgement?: AcknowledgementRecord | null;
 };
+
+/** The server refused an entry because the guest has not accepted the statement it needs. */
+export class AcknowledgementRequiredError extends Error {
+	constructor() {
+		super('Acknowledgement required');
+		this.name = 'AcknowledgementRequiredError';
+	}
+}
+
+/** Whether a refusal's body names the acknowledgement as what was missing. */
+async function refusedForAcknowledgement(response: Response): Promise<boolean> {
+	const body: unknown = await response.json().catch(() => null);
+
+	return (
+		typeof body === 'object' &&
+		body !== null &&
+		'fields' in body &&
+		typeof body.fields === 'object' &&
+		body.fields !== null &&
+		'acknowledgement' in body.fields
+	);
+}
 
 /** Submits a guest's registration, for the lottery or the premarket. Throws if it is refused. */
 export async function submitGuestRegistration(
@@ -88,7 +118,9 @@ export async function submitGuestRegistration(
 	);
 
 	if (!response.ok) {
-		throw new Error('Guest submission failed');
+		throw (await refusedForAcknowledgement(response))
+			? new AcknowledgementRequiredError()
+			: new Error('Guest submission failed');
 	}
 
 	return (await response.json()) as GuestRegistrationResult;

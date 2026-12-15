@@ -88,6 +88,14 @@ export function admissionNeedsQueuePosition(admission: GuestAdmission) {
 	return admission === 'queue';
 }
 
+/**
+ * A guest asking for food from their own phone — entering the draw, or joining standby — accepts
+ * the "Before You Enter the Lottery" statement first. A volunteer's premarket check-in does not.
+ */
+export function admissionNeedsAcknowledgement(admission: GuestAdmission) {
+	return admission === 'lottery' || admission === 'standby';
+}
+
 /** Draw odds only mean anything for a guest actually going into the draw. */
 export function admissionTakesLotteryWeight(admission: ManualAdmission) {
 	return admission === 'lottery';

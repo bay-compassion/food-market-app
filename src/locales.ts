@@ -289,6 +289,35 @@ export interface GuestViewTranslations {
 			/** Accessible name of the dialog's close button. */
 			close: string;
 		};
+		/**
+		 * The statement a guest accepts before a lottery or standby entry, once a year. Policy wording:
+		 * a change to its meaning is a new `AcknowledgementStatement` version, which asks every guest
+		 * again. Keep "The Bay Compassion" and "Food Bank of Contra Costa and Solano" untranslated.
+		 */
+		acknowledgement: {
+			heading: string;
+			/** The market is an emergency food program, free and open to all. */
+			program: string;
+			/** Rescued food, "best by" dates, and the food safety guidelines followed. */
+			rescuedFood: string;
+			checkItems: string;
+			/**
+			 * Link text for FoodSafety.gov's food safety charts. The site is in English, so every other
+			 * language says so.
+			 */
+			foodSafetyLink: string;
+			/**
+			 * Link text for the food bank's poster of how long food keeps past its date label, a PDF.
+			 * It exists in English and Spanish, so every other language says it is in English.
+			 */
+			bestByPosterLink: string;
+			/** The guest's own confirmation of need, in the first person. */
+			confirmation: string;
+			/** The button that accepts the statement. */
+			confirm: string;
+			/** Above the statement when it is asked again after "Join" was refused. */
+			askedAgain: string;
+		};
 		/** The pinned bar's checklist for a returning guest, until everything is done. */
 		joinSteps: {
 			/** Accessible name of the list. */
@@ -414,6 +443,8 @@ export interface PremarketTranslations {
  */
 export interface StandbyTranslations {
 	title: string;
+	/** Heads the statement a guest accepts before joining, in place of the lottery's own. */
+	acknowledgementHeading: string;
 	/** Labels the S number the guest's ticket holds while they fill in their details. */
 	heldLabel: string;
 	description: string;
@@ -933,6 +964,21 @@ export const translations = {
 					cancel: 'Cancel',
 					close: 'Close',
 				},
+				acknowledgement: {
+					heading: 'Before You Enter the Lottery',
+					program:
+						'The Bay Compassion’s food pantry is an emergency food program. It is free, and all are welcome.',
+					rescuedFood:
+						'Much of our food is rescued from grocery stores and donors. Some items may be at or past their “best by” date. That date is about quality, not safety. All food is inspected and handled following Food Bank of Contra Costa and Solano and county food safety guidelines.',
+					checkItems:
+						'Please check items before eating them. Don’t eat anything that looks or smells spoiled, or that comes in a bulging or leaking can.',
+					bestByPosterLink: 'Is My Food Okay to Eat? The food bank’s guide to date labels (PDF)',
+					foodSafetyLink: 'Food safety charts from FoodSafety.gov',
+					confirmation:
+						'By continuing, I confirm that I am requesting this food because my household needs food assistance.',
+					confirm: 'I Understand',
+					askedAgain: 'Please read this again before you enter.',
+				},
 				joinSteps: {
 					label: 'Before you join',
 					confirmHousehold: 'Confirm your household',
@@ -1176,6 +1222,7 @@ export const translations = {
 		},
 		standby: {
 			title: 'Standby List',
+			acknowledgementHeading: 'Before You Join Standby',
 			heldLabel: 'Your place on standby',
 			description:
 				'Your place on the list is held. Fill in your details to keep it. Standby isn’t guaranteed: if food is left after the line, guests are admitted in order.',
@@ -1566,6 +1613,22 @@ export const translations = {
 					cancel: 'Cancelar',
 					close: 'Cerrar',
 				},
+				acknowledgement: {
+					heading: 'Antes de participar en el sorteo',
+					program:
+						'La despensa de alimentos de The Bay Compassion es un programa de alimentos de emergencia. Es gratuita y todas las personas son bienvenidas.',
+					rescuedFood:
+						'Gran parte de nuestros alimentos se rescata de supermercados y donantes. Algunos productos pueden estar en su fecha de «consumir preferentemente antes de» o haberla pasado. Esa fecha se refiere a la calidad, no a la seguridad. Todos los alimentos se inspeccionan y se manejan según las pautas de seguridad alimentaria de Food Bank of Contra Costa and Solano y del condado.',
+					checkItems:
+						'Revise los productos antes de comerlos. No coma nada que se vea o huela descompuesto, ni nada que venga en una lata abombada o con fugas.',
+					bestByPosterLink:
+						'¿Está bien consumir mi comida? Guía del banco de alimentos sobre las fechas en las etiquetas (PDF)',
+					foodSafetyLink: 'Tablas de seguridad alimentaria de FoodSafety.gov (en inglés)',
+					confirmation:
+						'Al continuar, confirmo que solicito estos alimentos porque mi hogar necesita asistencia alimentaria.',
+					confirm: 'Entiendo',
+					askedAgain: 'Lea esto de nuevo antes de participar.',
+				},
 				joinSteps: {
 					label: 'Antes de unirse',
 					confirmHousehold: 'Confirme su hogar',
@@ -1810,6 +1873,7 @@ export const translations = {
 		},
 		standby: {
 			title: 'Lista de espera',
+			acknowledgementHeading: 'Antes de unirse a la lista de espera',
 			heldLabel: 'Su lugar en la lista de espera',
 			description:
 				'Su lugar en la lista está reservado. Complete sus datos para conservarlo. La lista de espera no está garantizada: si queda comida después de la fila, se atiende a las personas en orden.',
@@ -2201,6 +2265,22 @@ export const translations = {
 					cancel: 'لغو',
 					close: 'بستن',
 				},
+				acknowledgement: {
+					heading: 'پیش از ورود به قرعه‌کشی',
+					program:
+						'مرکز توزیع غذای The Bay Compassion یک برنامهٔ غذای اضطراری است. رایگان است و همه می‌توانند از آن استفاده کنند.',
+					rescuedFood:
+						'بخش زیادی از غذای ما از فروشگاه‌های مواد غذایی و اهداکنندگان نجات داده می‌شود. ممکن است تاریخ «بهترین زمان مصرف» برخی اقلام رسیده یا گذشته باشد. این تاریخ دربارهٔ کیفیت است، نه ایمنی. همهٔ غذاها طبق دستورالعمل‌های ایمنی غذایی Food Bank of Contra Costa and Solano و شهرستان بازرسی و نگهداری می‌شوند.',
+					checkItems:
+						'لطفاً اقلام را پیش از خوردن بررسی کنید. چیزی را که ظاهر یا بوی فاسد دارد، یا در قوطیِ برآمده یا نشت‌کرده است، نخورید.',
+					bestByPosterLink:
+						'آیا غذای من قابل خوردن است؟ راهنمای بانک غذا درباره تاریخ‌های روی برچسب (PDF، به انگلیسی)',
+					foodSafetyLink: 'جدول‌های ایمنی غذا در FoodSafety.gov (به انگلیسی)',
+					confirmation:
+						'با ادامه دادن، تأیید می‌کنم که این غذا را درخواست می‌کنم چون خانوار من به کمک غذایی نیاز دارد.',
+					confirm: 'متوجه شدم',
+					askedAgain: 'لطفاً پیش از ورود، این متن را دوباره بخوانید.',
+				},
 				joinSteps: {
 					label: 'پیش از پیوستن',
 					confirmHousehold: 'اطلاعات خانوار را تأیید کنید',
@@ -2440,6 +2520,7 @@ export const translations = {
 		},
 		standby: {
 			title: 'فهرست انتظار',
+			acknowledgementHeading: 'پیش از پیوستن به فهرست انتظار',
 			heldLabel: 'جای شما در فهرست انتظار',
 			description:
 				'جای شما در فهرست نگه داشته شده است. برای حفظ آن، اطلاعات خود را وارد کنید. فهرست انتظار تضمینی نیست: اگر پس از صف غذا باقی بماند، افراد به ترتیب پذیرفته می‌شوند.',
@@ -2831,6 +2912,22 @@ export const translations = {
 					cancel: 'Kanselahin',
 					close: 'Isara',
 				},
+				acknowledgement: {
+					heading: 'Bago Sumali sa Lottery',
+					program:
+						'Ang food pantry ng The Bay Compassion ay isang emergency food program. Libre ito, at malugod na tinatanggap ang lahat.',
+					rescuedFood:
+						'Karamihan sa aming pagkain ay sinagip mula sa mga grocery store at donor. Maaaring nasa o lampas na sa petsang “best by” ang ilang item. Ang petsang iyon ay tungkol sa kalidad, hindi sa kaligtasan. Lahat ng pagkain ay sinusuri at hinahawakan ayon sa mga alituntunin sa kaligtasan ng pagkain ng Food Bank of Contra Costa and Solano at ng county.',
+					checkItems:
+						'Pakisuri ang mga item bago kainin. Huwag kainin ang anumang mukhang sira o amoy-sira, o nasa latang umbok o tumutulo.',
+					bestByPosterLink:
+						'Ligtas pa bang kainin ang pagkain ko? Gabay ng food bank sa mga petsa sa label (PDF, sa Ingles)',
+					foodSafetyLink: 'Mga tsart sa kaligtasan ng pagkain mula sa FoodSafety.gov (sa Ingles)',
+					confirmation:
+						'Sa pagpapatuloy, kinukumpirma ko na humihingi ako ng pagkaing ito dahil kailangan ng aking sambahayan ng tulong sa pagkain.',
+					confirm: 'Naiintindihan Ko',
+					askedAgain: 'Pakibasa itong muli bago sumali.',
+				},
 				joinSteps: {
 					label: 'Bago sumali',
 					confirmHousehold: 'Kumpirmahin ang iyong sambahayan',
@@ -3078,6 +3175,7 @@ export const translations = {
 		},
 		standby: {
 			title: 'Standby List',
+			acknowledgementHeading: 'Bago Sumali sa Standby List',
 			heldLabel: 'Ang inyong puwesto sa standby',
 			description:
 				'Nakareserba na ang inyong puwesto sa listahan. Punan ang inyong detalye para mapanatili ito. Hindi garantisado ang standby: kung may matitirang pagkain pagkatapos ng pila, papapasukin ang mga tao nang sunud-sunod.',
@@ -3467,6 +3565,22 @@ export const translations = {
 					cancel: 'Hủy',
 					close: 'Đóng',
 				},
+				acknowledgement: {
+					heading: 'Trước khi tham gia xổ số',
+					program:
+						'Kho thực phẩm của The Bay Compassion là một chương trình thực phẩm khẩn cấp. Chương trình miễn phí và chào đón tất cả mọi người.',
+					rescuedFood:
+						'Phần lớn thực phẩm của chúng tôi được thu hồi từ các cửa hàng tạp hóa và nhà tài trợ. Một số món có thể đã đến hoặc đã quá ngày “tốt nhất trước ngày” (best by). Ngày đó nói về chất lượng, không phải về an toàn. Tất cả thực phẩm đều được kiểm tra và xử lý theo hướng dẫn an toàn thực phẩm của Food Bank of Contra Costa and Solano và của quận.',
+					checkItems:
+						'Vui lòng kiểm tra thực phẩm trước khi ăn. Không ăn bất cứ thứ gì trông hoặc có mùi hư hỏng, hoặc đựng trong lon bị phồng hay rò rỉ.',
+					bestByPosterLink:
+						'Thực phẩm của tôi còn ăn được không? Hướng dẫn của ngân hàng thực phẩm về ngày ghi trên nhãn (PDF, bằng tiếng Anh)',
+					foodSafetyLink: 'Bảng an toàn thực phẩm của FoodSafety.gov (bằng tiếng Anh)',
+					confirmation:
+						'Bằng cách tiếp tục, tôi xác nhận rằng tôi xin thực phẩm này vì hộ gia đình tôi cần hỗ trợ thực phẩm.',
+					confirm: 'Tôi hiểu',
+					askedAgain: 'Vui lòng đọc lại nội dung này trước khi tham gia.',
+				},
 				joinSteps: {
 					label: 'Trước khi tham gia',
 					confirmHousehold: 'Xác nhận hộ gia đình',
@@ -3706,6 +3820,7 @@ export const translations = {
 		},
 		standby: {
 			title: 'Danh sách chờ',
+			acknowledgementHeading: 'Trước khi vào danh sách chờ',
 			heldLabel: 'Vị trí của bạn trong danh sách chờ',
 			description:
 				'Vị trí của bạn trong danh sách đã được giữ. Hãy điền thông tin để giữ vị trí này. Danh sách chờ không được đảm bảo: nếu còn thực phẩm sau khi hết hàng, mọi người sẽ được vào theo thứ tự.',
@@ -4087,6 +4202,19 @@ export const translations = {
 					cancel: '取消',
 					close: '关闭',
 				},
+				acknowledgement: {
+					heading: '参加抽签前须知',
+					program: 'The Bay Compassion 的食品分发处是一个紧急食品项目。完全免费，欢迎所有人。',
+					rescuedFood:
+						'我们的大部分食品是从杂货店和捐赠者处回收而来。部分食品可能已到或已过“最佳食用日期”。该日期关乎品质，而非安全。所有食品均按照 Food Bank of Contra Costa and Solano 及县政府的食品安全指南进行检查和处理。',
+					checkItems:
+						'食用前请检查食品。看起来或闻起来已变质的食品，以及罐身鼓胀或渗漏的罐头，请勿食用。',
+					bestByPosterLink: '我的食品还能吃吗？食物银行关于标签日期的指南（PDF，英文）',
+					foodSafetyLink: 'FoodSafety.gov 食品安全图表（英文）',
+					confirmation: '继续即表示我确认：我申请这些食品是因为我的家庭需要食品援助。',
+					confirm: '我已了解',
+					askedAgain: '参加前请再次阅读以下内容。',
+				},
 				joinSteps: {
 					label: '参加前',
 					confirmHousehold: '确认家庭信息',
@@ -4311,6 +4439,7 @@ export const translations = {
 		},
 		standby: {
 			title: '候补名单',
+			acknowledgementHeading: '加入候补名单前须知',
 			heldLabel: '您的候补位置',
 			description:
 				'您在名单上的位置已保留。请填写您的信息以保留这个位置。候补并不保证：如果排队结束后还有食物，会按顺序让大家进入。',
@@ -4690,6 +4819,21 @@ export const translations = {
 					cancel: 'إلغاء',
 					close: 'إغلاق',
 				},
+				acknowledgement: {
+					heading: 'قبل الانضمام إلى القرعة',
+					program:
+						'بنك الطعام التابع لـ The Bay Compassion برنامج طعام طارئ. وهو مجاني، والجميع مرحَّب بهم.',
+					rescuedFood:
+						'يُنقَذ كثير من طعامنا من متاجر البقالة والمتبرعين. قد تكون بعض المواد قد بلغت تاريخ «يُفضَّل استهلاكه قبل» أو تجاوزته. هذا التاريخ يتعلق بالجودة، لا بالسلامة. يُفحَص كل الطعام ويُتعامَل معه وفق إرشادات سلامة الغذاء الخاصة بـ Food Bank of Contra Costa and Solano والمقاطعة.',
+					checkItems:
+						'يُرجى فحص المواد قبل تناولها. لا تتناول أي شيء يبدو فاسدًا أو تفوح منه رائحة فساد، أو يأتي في علبة منتفخة أو يتسرب منها.',
+					bestByPosterLink:
+						'هل طعامي صالح للأكل؟ دليل بنك الطعام لتواريخ الملصقات (PDF، باللغة الإنجليزية)',
+					foodSafetyLink: 'جداول سلامة الغذاء على FoodSafety.gov (باللغة الإنجليزية)',
+					confirmation: 'بالمتابعة، أؤكد أنني أطلب هذا الطعام لأن أسرتي بحاجة إلى مساعدة غذائية.',
+					confirm: 'فهمت',
+					askedAgain: 'يُرجى قراءة هذا مرة أخرى قبل الانضمام.',
+				},
 				joinSteps: {
 					label: 'قبل الانضمام',
 					confirmHousehold: 'أكّد بيانات أسرتك',
@@ -4926,6 +5070,7 @@ export const translations = {
 		},
 		standby: {
 			title: 'قائمة الانتظار',
+			acknowledgementHeading: 'قبل الانضمام إلى قائمة الانتظار',
 			heldLabel: 'مكانك على قائمة الانتظار',
 			description:
 				'تم حجز مكانك على القائمة. املأ بياناتك للاحتفاظ به. قائمة الانتظار غير مضمونة: إذا تبقّى طعام بعد انتهاء الطابور، يدخل الناس بالترتيب.',
@@ -5314,6 +5459,22 @@ export const translations = {
 					cancel: 'Annuler',
 					close: 'Fermer',
 				},
+				acknowledgement: {
+					heading: 'Avant de participer au tirage au sort',
+					program:
+						'La banque alimentaire de The Bay Compassion est un programme d’aide alimentaire d’urgence. Elle est gratuite et ouverte à tous.',
+					rescuedFood:
+						'Une grande partie de nos denrées est récupérée auprès d’épiceries et de donateurs. Certains produits peuvent avoir atteint ou dépassé leur date « à consommer de préférence avant ». Cette date concerne la qualité, pas la sécurité. Toutes les denrées sont inspectées et manipulées selon les consignes de sécurité alimentaire de Food Bank of Contra Costa and Solano et du comté.',
+					checkItems:
+						'Veuillez vérifier les produits avant de les consommer. Ne mangez rien qui semble avarié ou qui sent mauvais, ni rien qui se trouve dans une boîte bombée ou qui fuit.',
+					bestByPosterLink:
+						'Mes aliments sont-ils bons à manger ? Le guide de la banque alimentaire sur les dates d’étiquette (PDF, en anglais)',
+					foodSafetyLink: 'Tableaux de sécurité alimentaire de FoodSafety.gov (en anglais)',
+					confirmation:
+						'En continuant, je confirme que je demande cette nourriture parce que mon foyer a besoin d’une aide alimentaire.',
+					confirm: 'J’ai compris',
+					askedAgain: 'Veuillez relire ce texte avant de participer.',
+				},
 				joinSteps: {
 					label: 'Avant de participer',
 					confirmHousehold: 'Confirmez votre foyer',
@@ -5562,6 +5723,7 @@ export const translations = {
 		},
 		standby: {
 			title: 'Liste d’attente',
+			acknowledgementHeading: 'Avant de rejoindre la liste d’attente',
 			heldLabel: 'Votre place sur la liste d’attente',
 			description:
 				'Votre place sur la liste est réservée. Remplissez vos informations pour la garder. La liste d’attente n’est pas garantie : s’il reste de la nourriture après la file, les personnes passent dans l’ordre.',
@@ -5953,6 +6115,22 @@ export const translations = {
 					cancel: 'Cancelar',
 					close: 'Fechar',
 				},
+				acknowledgement: {
+					heading: 'Antes de participar do sorteio',
+					program:
+						'A despensa de alimentos da The Bay Compassion é um programa de alimentos de emergência. É gratuita e todos são bem-vindos.',
+					rescuedFood:
+						'Grande parte dos nossos alimentos é resgatada de mercados e doadores. Alguns itens podem ter chegado à data de “consumir preferencialmente antes de” ou passado dela. Essa data se refere à qualidade, não à segurança. Todos os alimentos são inspecionados e manuseados de acordo com as diretrizes de segurança alimentar do Food Bank of Contra Costa and Solano e do condado.',
+					checkItems:
+						'Verifique os itens antes de consumi-los. Não coma nada que pareça ou cheire estragado, nem nada que venha em uma lata estufada ou vazando.',
+					bestByPosterLink:
+						'Minha comida ainda pode ser consumida? Guia do banco de alimentos sobre as datas nos rótulos (PDF, em inglês)',
+					foodSafetyLink: 'Tabelas de segurança alimentar do FoodSafety.gov (em inglês)',
+					confirmation:
+						'Ao continuar, confirmo que estou pedindo estes alimentos porque meu domicílio precisa de assistência alimentar.',
+					confirm: 'Entendi',
+					askedAgain: 'Leia isto novamente antes de participar.',
+				},
 				joinSteps: {
 					label: 'Antes de participar',
 					confirmHousehold: 'Confirme seu domicílio',
@@ -6195,6 +6373,7 @@ export const translations = {
 		},
 		standby: {
 			title: 'Lista de espera',
+			acknowledgementHeading: 'Antes de entrar na lista de espera',
 			heldLabel: 'Seu lugar na lista de espera',
 			description:
 				'Seu lugar na lista está reservado. Preencha seus dados para mantê-lo. A lista de espera não é garantida: se sobrar comida depois da fila, as pessoas entram em ordem.',
@@ -6586,6 +6765,22 @@ export const translations = {
 					cancel: 'Отмена',
 					close: 'Закрыть',
 				},
+				acknowledgement: {
+					heading: 'Перед участием в жеребьёвке',
+					program:
+						'Продовольственный пункт The Bay Compassion — это программа экстренной продовольственной помощи. Она бесплатна, и мы рады всем.',
+					rescuedFood:
+						'Большая часть наших продуктов спасена от выбрасывания в продуктовых магазинах или получена от доноров. У некоторых продуктов срок «лучше употребить до» может наступить или уже пройти. Эта дата говорит о качестве, а не о безопасности. Все продукты проверяются и хранятся в соответствии с правилами пищевой безопасности Food Bank of Contra Costa and Solano и округа.',
+					checkItems:
+						'Пожалуйста, проверяйте продукты перед едой. Не ешьте ничего, что выглядит или пахнет испорченным, а также консервы во вздутых или протекающих банках.',
+					bestByPosterLink:
+						'Можно ли есть мои продукты? Памятка продовольственного банка о датах на этикетках (PDF, на английском)',
+					foodSafetyLink: 'Таблицы безопасности продуктов на FoodSafety.gov (на английском)',
+					confirmation:
+						'Продолжая, я подтверждаю, что прошу эти продукты, потому что моей семье нужна продовольственная помощь.',
+					confirm: 'Понятно',
+					askedAgain: 'Пожалуйста, прочитайте это ещё раз перед участием.',
+				},
 				joinSteps: {
 					label: 'Перед записью',
 					confirmHousehold: 'Подтвердите данные о семье',
@@ -6823,6 +7018,7 @@ export const translations = {
 		},
 		standby: {
 			title: 'Лист ожидания',
+			acknowledgementHeading: 'Прежде чем встать в лист ожидания',
 			heldLabel: 'Ваше место в листе ожидания',
 			description:
 				'Ваше место в списке закреплено. Заполните свои данные, чтобы сохранить его. Лист ожидания не гарантирован: если после очереди останутся продукты, людей пропускают по порядку.',

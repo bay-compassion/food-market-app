@@ -222,6 +222,19 @@ export interface GuestProfileTranslation {
 	notOnPhone: string;
 	textAlertsOn: string;
 	textAlertsOff: string;
+	acknowledgementsTitle: string;
+	/** Under the title: what the statement is and when a guest is asked it again. */
+	acknowledgementsHelp: string;
+	/** `{date}` is when the latest acknowledgement runs out. */
+	acknowledgementCurrent: string;
+	/** `{date}` is when the latest acknowledgement ran out. */
+	acknowledgementExpired: string;
+	acknowledgementOutdated: string;
+	acknowledgementNever: string;
+	/** One acknowledgement: `{statement}`, `{version}`, and the `{language}` it was read in. */
+	acknowledgementDetail: string;
+	/** What each statement is called, by `AcknowledgementStatement.id`. */
+	acknowledgementStatements: Record<string, string>;
 	moveToPhone: string;
 	putOnPhone: string;
 	/** Under the button: what showing a claim code does to a phone that already holds the record. */
@@ -1517,6 +1530,15 @@ export const adminTranslations = {
 			notOnPhone: 'Not on a phone',
 			textAlertsOn: 'Text alerts on',
 			textAlertsOff: 'Text alerts off',
+			acknowledgementsTitle: 'Acknowledgements',
+			acknowledgementsHelp:
+				'The statement a guest accepts on their phone before entering the lottery or joining standby. They are asked again after a year, or when the statement changes.',
+			acknowledgementCurrent: 'Current until {date}',
+			acknowledgementExpired: 'Expired on {date}',
+			acknowledgementOutdated: 'Needs to accept the new version',
+			acknowledgementNever: 'Never acknowledged',
+			acknowledgementDetail: '{statement}, version {version} · Read in {language}',
+			acknowledgementStatements: { 'food-need': 'Before You Enter the Lottery' },
 			moveToPhone: 'Move to a New Phone',
 			putOnPhone: 'Put on a Phone',
 			moveToPhoneHelp:

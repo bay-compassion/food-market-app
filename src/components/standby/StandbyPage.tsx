@@ -4,7 +4,9 @@ import { Navigate, useLocation } from 'react-router';
 
 import { pullStandbyTicket, standbyCodeFrom } from '../../services/standby';
 import { useRootStore } from '../../stores/react/store-context';
+import { useTranslation } from '../../stores/react/use-translation';
 import { StandbyEntryStore } from '../../stores/standby-entry.store';
+import { AcknowledgementStep } from '../guest-view/forms/AcknowledgementStep';
 import { StandbyForm } from './StandbyForm';
 import { StandbyStatusMessage } from './StandbyStatusMessage';
 
@@ -17,6 +19,7 @@ import { StandbyStatusMessage } from './StandbyStatusMessage';
  * advertised, so only someone who scanned the code at the market reaches it.
  */
 export const StandbyPage = observer(function StandbyPage() {
+	const t = useTranslation();
 	const { guest, registration, visit } = useRootStore();
 	const { hash } = useLocation();
 	const code = standbyCodeFrom(hash);
@@ -43,7 +46,12 @@ export const StandbyPage = observer(function StandbyPage() {
 	return (
 		<section className="guest-layout">
 			{entry.state === 'held' ? (
-				<StandbyForm entry={entry} />
+				// The ticket already holds their place; the statement comes before their details.
+				registration.acknowledgement.showsStep ? (
+					<AcknowledgementStep heading={t.standby.acknowledgementHeading} />
+				) : (
+					<StandbyForm entry={entry} />
+				)
 			) : (
 				<StandbyStatusMessage state={entry.state} onRetry={() => void entry.start(code)} />
 			)}

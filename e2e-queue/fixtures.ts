@@ -26,6 +26,9 @@ export class GuestBrowser {
 		const t = translations.en;
 
 		await this.page.goto('/');
+		await this.page
+			.getByRole('button', { name: t.guestView.forms.acknowledgement.confirm, exact: true })
+			.click();
 		await this.page.getByRole('textbox', { name: t.firstName }).fill(this.firstName);
 		await this.page.getByRole('textbox', { name: t.lastName }).fill('QueueTest');
 		await this.page.getByRole('textbox', { name: t.phone }).fill(phone);

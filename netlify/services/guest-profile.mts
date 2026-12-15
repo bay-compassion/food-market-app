@@ -1,11 +1,18 @@
 import { desc, eq, sql } from 'drizzle-orm';
 
 import type { db as appDatabase } from '../../db/index.mjs';
-import { guests, smsOptOuts, smsSubscriptions, visits } from '../../db/schema.mjs';
+import {
+	guestAcknowledgements,
+	guests,
+	smsOptOuts,
+	smsSubscriptions,
+	visits,
+} from '../../db/schema.mjs';
 import type { GuestProfileRecord } from '../../src/models/guest-profile.js';
 
 /**
- * Reads one guest's record for their profile: who they are and every visit, newest first.
+ * Reads one guest's record for their profile: who they are, every visit, and every acknowledgement,
+ * newest first.
  * Race and ethnicity are never selected: they leave the guest table only as aggregate counts.
  */
 export class GuestProfileReader {
@@ -61,9 +68,25 @@ export class GuestProfileReader {
 			.where(eq(visits.guestId, guestId))
 			.orderBy(desc(visits.createdAt));
 
+		const acknowledgements = await this.db
+			.select({
+				statement: guestAcknowledgements.statement,
+				version: guestAcknowledgements.version,
+				locale: guestAcknowledgements.locale,
+				acknowledgedAt: guestAcknowledgements.acknowledgedAt,
+			})
+			.from(guestAcknowledgements)
+			.where(eq(guestAcknowledgements.guestId, guestId))
+			.orderBy(desc(guestAcknowledgements.acknowledgedAt));
+
 		return {
 			...guest,
 			locale: guest.locale as GuestProfileRecord['locale'],
+			acknowledgements: acknowledgements.map((acknowledgement) => ({
+				...acknowledgement,
+				locale: acknowledgement.locale as GuestProfileRecord['locale'],
+				acknowledgedAt: acknowledgement.acknowledgedAt.toISOString(),
+			})),
 			createdAt: guest.createdAt.toISOString(),
 			visits: rows.map((visit) => ({
 				...visit,

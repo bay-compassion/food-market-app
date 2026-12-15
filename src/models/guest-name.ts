@@ -8,7 +8,7 @@ export type GuestNameIssue = 'required' | 'initials-only';
 const initial = /^[\p{Lu}\p{Ll}\p{Lt}]$/u;
 
 /** Initials are written apart, with periods, or hyphenated: "J R", "J.R.", "J.-P.". */
-const wordSeparators = /[\s.\-]+/u;
+const wordSeparators = /[\s.-]+/u;
 
 /**
  * One of the names a guest gives — first or last. Workers call a guest by name and print it on their

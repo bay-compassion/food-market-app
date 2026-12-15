@@ -76,7 +76,7 @@ standbyRegistrationRoutes.post('/api/standby-registration', async (context) => {
 				{ ...result.body, marketEventId: held.data.marketEventId },
 				{ status: result.status },
 			)
-		: jsonError(result.error, result.status);
+		: jsonError(result.error, result.status, result.fields);
 });
 standbyRegistrationRoutes.all('/api/standby-registration', methodNotAllowed);
 

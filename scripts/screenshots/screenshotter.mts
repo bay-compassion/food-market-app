@@ -85,6 +85,14 @@ export class Screenshotter {
 			waitUntil: 'domcontentloaded',
 		});
 
+		if (step.acceptsStatement) {
+			await this.during(step, 'accepting the statement before the form', async () => {
+				await page
+					.getByRole('button', { name: copy.guestView.forms.acknowledgement.confirm, exact: true })
+					.click({ timeout: anchorTimeoutMs });
+			});
+		}
+
 		await this.during(step, `reaching “${step.anchor(copy)}” at ${step.route ?? '/'}`, async () => {
 			await page
 				.getByText(step.anchor(copy), { exact: false })

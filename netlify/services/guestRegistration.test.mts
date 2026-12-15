@@ -11,11 +11,34 @@ vi.mock('./visit-events.mjs', () => ({
 	systemActor: { kind: 'system' },
 }));
 
+// The acknowledgement is its own read and write in each lottery or standby entry; tested in
+// guest-acknowledgements.test.mts. By default a guest has none and it is not enforced.
+const acknowledgements = vi.hoisted(() => ({
+	latest: vi.fn(),
+	record: vi.fn(),
+	enforced: vi.fn(),
+}));
+
+vi.mock('./guest-acknowledgements.mjs', () => ({
+	acknowledgementEnforced: acknowledgements.enforced,
+	GuestAcknowledgements: class {
+		latest = acknowledgements.latest;
+		record = acknowledgements.record;
+	},
+}));
+
+import { Acknowledgement, AcknowledgementStatement } from '../../src/models/acknowledgement.js';
 import { parseGuestInformation, saveGuestInformation } from './guest-information.mjs';
 import { parseSubmission, registerGuest, validateSubmission } from './guestRegistration.mjs';
 import { recordVisitEvents } from './visit-events.mjs';
 
 const savedDeviceToken = 'device-token-from-this-browser-12345678901234567890';
+
+beforeEach(() => {
+	acknowledgements.latest.mockReset().mockResolvedValue(null);
+	acknowledgements.record.mockReset();
+	acknowledgements.enforced.mockReset().mockReturnValue(false);
+});
 
 afterEach(() => {
 	resetDbStub();
@@ -1542,5 +1565,187 @@ describe('registerGuest onto standby', () => {
 				error: 'This standby ticket has already been used.',
 			});
 		});
+	});
+});
+
+describe('registerGuest acknowledgement', () => {
+	const { foodNeed } = AcknowledgementStatement;
+	const openEvent = {
+		id: 'event-1',
+		status: 'registration_open',
+		registrationOpensAt: new Date(Date.now() - 60_000),
+		registrationClosesAt: new Date(Date.now() + 60_000),
+	};
+	const servingDay = { id: 'event-1', locationId: 'location-1', status: 'service_started' };
+	const justNow = new Acknowledgement(foodNeed.id, foodNeed.version, new Date());
+
+	/** A first-time self entry into the lottery, up to and including its new visit. */
+	function queueLotteryEntry() {
+		queueResult([openEvent]);
+		queueResult([]); // no registration questions
+		queueResult([openEvent]); // locked event eligibility recheck
+		queueResult([{ id: 'guest-1', firstName: 'Ari' }]); // insert guests
+		queueResult([{ id: 'visit-1', status: 'registered' }]); // insert visits
+	}
+
+	it('records the acknowledgement an entry carries, in the language it was read in', async () => {
+		// Arrange
+		queueLotteryEntry();
+		acknowledgements.record.mockResolvedValue(justNow);
+		const submission = parseSubmission(
+			selfSubmission({
+				locale: 'es',
+				acknowledgement: { statement: foodNeed.id, version: foodNeed.version },
+			}),
+		)!;
+		const device = { installId: 'install-1', recordFor: vi.fn() };
+
+		// Act
+		const result = await registerGuest(submission, { kind: 'guest' }, { device: device as never });
+
+		// Assert
+		expect(acknowledgements.record).toHaveBeenCalledExactlyOnceWith(foodNeed, {
+			locale: 'es',
+			installId: 'install-1',
+		});
+		expect(result).toMatchObject({ ok: true, body: { acknowledgement: justNow.toRecord() } });
+	});
+
+	it('lets a guest in on an acknowledgement they gave before, and tells their phone', async () => {
+		// Arrange
+		acknowledgements.enforced.mockReturnValue(true);
+		acknowledgements.latest.mockResolvedValue(justNow);
+		queueLotteryEntry();
+		const submission = parseSubmission(selfSubmission())!;
+
+		// Act
+		const result = await registerGuest(submission, { kind: 'guest' });
+
+		// Assert
+		expect(acknowledgements.record).not.toHaveBeenCalled();
+		expect(result).toMatchObject({ ok: true, body: { acknowledgement: justNow.toRecord() } });
+	});
+
+	it.each([
+		['none', null],
+		['one given over a year ago', new Acknowledgement(foodNeed.id, foodNeed.version, new Date(0))],
+		[
+			'one for an older version',
+			new Acknowledgement(foodNeed.id, foodNeed.version - 1, new Date()),
+		],
+	])('refuses a lottery entry with %s once enforced', async (_, latest) => {
+		// Arrange
+		acknowledgements.enforced.mockReturnValue(true);
+		acknowledgements.latest.mockResolvedValue(latest);
+		queueLotteryEntry();
+		const submission = parseSubmission(selfSubmission())!;
+
+		// Act
+		const result = await registerGuest(submission, { kind: 'guest' });
+
+		// Assert
+		expect(result).toEqual({
+			ok: false,
+			status: 409,
+			error: 'Please read and accept the statement before entering.',
+			fields: { acknowledgement: 'required' },
+		});
+	});
+
+	it('drops an acknowledgement of a version guests are no longer asked to accept', async () => {
+		// Arrange
+		acknowledgements.enforced.mockReturnValue(true);
+		queueLotteryEntry();
+		const submission = parseSubmission(
+			selfSubmission({
+				acknowledgement: { statement: foodNeed.id, version: foodNeed.version - 1 },
+			}),
+		)!;
+
+		// Act
+		const result = await registerGuest(submission, { kind: 'guest' });
+
+		// Assert
+		expect(acknowledgements.record).not.toHaveBeenCalled();
+		expect(result).toMatchObject({ ok: false, fields: { acknowledgement: 'required' } });
+	});
+
+	it('lets an entry without one through until enforcement is switched on', async () => {
+		// Arrange
+		queueLotteryEntry();
+		const submission = parseSubmission(selfSubmission())!;
+
+		// Act
+		const result = await registerGuest(submission, { kind: 'guest' });
+
+		// Assert
+		expect(result).toMatchObject({ ok: true, status: 201, body: { acknowledgement: null } });
+	});
+
+	it('refuses a standby entry with none once enforced', async () => {
+		// Arrange
+		acknowledgements.enforced.mockReturnValue(true);
+		queueResult([servingDay]); // the session, read
+		queueResult([servingDay]); // the session, locked
+		queueResult([{ id: 'guest-1', firstName: 'Ari' }]); // insert guests
+		const submission = parseSubmission(selfSubmission())!;
+
+		// Act
+		const result = await registerGuest(
+			submission,
+			{ kind: 'guest' },
+			{ standbyTicket: 'a-standby-ticket-from-the-ipad-code-1234567890' },
+		);
+
+		// Assert
+		expect(result).toMatchObject({ ok: false, fields: { acknowledgement: 'required' } });
+	});
+
+	it("never asks of a volunteer's premarket check-in", async () => {
+		// Arrange
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-07-18T15:00:00.000Z')); // 8:00 on market day
+		acknowledgements.enforced.mockReturnValue(true);
+		const marketDay = {
+			id: 'event-1',
+			locationId: 'location-1',
+			status: 'scheduled',
+			registrationOpensAt: new Date('2026-07-18T16:00:00.000Z'),
+			registrationClosesAt: new Date('2026-07-18T17:00:00.000Z'),
+		};
+
+		queueResult([marketDay]);
+		queueResult([{ id: 'location-1', name: 'Bay Point', timeZone: 'America/Los_Angeles' }]);
+		queueResult([marketDay]); // locked event eligibility recheck
+		queueResult([{ id: 'guest-1', firstName: 'Ari' }]); // insert guests
+		queueResult([{ id: 'visit-1', status: 'served' }]); // insert visits
+		const submission = parseSubmission(selfSubmission())!;
+
+		// Act
+		const result = await registerGuest(submission, { kind: 'guest' }, { premarket: true });
+
+		vi.useRealTimers();
+
+		// Assert
+		expect(result).toMatchObject({ ok: true, status: 201 });
+		expect(result.ok && 'acknowledgement' in result.body).toBe(false);
+		expect(acknowledgements.latest).not.toHaveBeenCalled();
+	});
+
+	it('never asks of a guest a worker adds', async () => {
+		// Arrange
+		acknowledgements.enforced.mockReturnValue(true);
+		queueResult([{ status: 'registration_open' }]); // admin event status check
+		queueResult([openEvent]); // locked event eligibility recheck
+		queueResult([{ id: 'guest-1', firstName: 'Ari' }]); // insert guests
+		queueResult([{ id: 'visit-1', status: 'registered' }]); // insert visits
+		const submission = parseSubmission(selfSubmission({ source: 'admin', admission: 'lottery' }))!;
+
+		// Act
+		const result = await registerGuest(submission, { kind: 'guest' });
+
+		// Assert
+		expect(result).toMatchObject({ ok: true, status: 201 });
+		expect(acknowledgements.latest).not.toHaveBeenCalled();
 	});
 });

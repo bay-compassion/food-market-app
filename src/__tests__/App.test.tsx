@@ -86,11 +86,15 @@ async function renderApp(initialPath = '/', flags: Record<string, StaticFlagValu
 	);
 
 	let result!: ReturnType<typeof render>;
+	const store = new RootStore();
+
+	// The guest has read the yearly statement, so the form shows; `GuestView.test.tsx` covers it.
+	store.registration.acknowledgement.accept();
 
 	await act(async () => {
 		result = render(
 			<StaticLDProvider flags={flags}>
-				<RootStoreProvider store={new RootStore()}>
+				<RootStoreProvider store={store}>
 					<RouterProvider router={router} />
 				</RootStoreProvider>
 			</StaticLDProvider>,
@@ -343,6 +347,8 @@ describe('App', () => {
 			locale: 'en',
 			marketEventId: 'event-1',
 			answers: {},
+			// Read on the statement step before the form.
+			acknowledgement: { statement: 'food-need', version: 1 },
 			source: 'self',
 		});
 		expect(body.deviceToken).toBeNull();
@@ -357,6 +363,8 @@ describe('App', () => {
 			phone: '(555) 123-4567',
 			pronunciation: '',
 			raceEthnicityAnswered: false,
+			// The fake server reports none, as a server would with enforcement off and none sent.
+			acknowledgement: null,
 		});
 		expect(container.querySelector('.guest-identity')!.textContent).toContain('Ada L');
 		expect(container.querySelector('.guest-identity')!.textContent).toContain('(555) 123-4567');

@@ -25,8 +25,9 @@ export const guestTourSteps: readonly GuestTourStepDefinition[] = [
 	{ id: 'welcome' },
 	{ id: 'language', anchor: '[data-tour="language"]', fixed: true, placement: 'bottom' },
 	{ id: 'countdown', anchor: '[data-tour="registration-countdown"]' },
-	// The form's first section heading: who the guest is, or for a returning guest, their household.
-	{ id: 'form', anchor: '[data-tour="registration-form"] legend' },
+	// The form's first section heading: who the guest is, or for a returning guest, their household —
+	// or the statement's heading, for a guest who reads that before the form.
+	{ id: 'form', anchor: '[data-tour="registration-form"] :is(h2, legend)' },
 	{ id: 'textUpdates', anchor: '[data-tour="text-updates"]' },
 	{ id: 'lottery' },
 	{ id: 'line' },

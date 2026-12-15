@@ -47,6 +47,7 @@ function profileOf(guest: GuestSummary): GuestProfileRecord {
 		onPhone: true,
 		textAlerts: false,
 		visits: [],
+		acknowledgements: [],
 	};
 }
 
