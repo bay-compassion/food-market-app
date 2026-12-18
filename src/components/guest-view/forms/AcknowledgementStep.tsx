@@ -126,7 +126,6 @@ export const AcknowledgementStep = observer(function AcknowledgementStep({
 				</h2>
 				<p>{copy.program}</p>
 				<p>{copy.rescuedFood}</p>
-				<p>{copy.checkItems}</p>
 				<ul className="further-reading">
 					<li>
 						<ExternalLink href={posterUrl}>{copy.bestByPosterLink}</ExternalLink>

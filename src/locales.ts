@@ -300,7 +300,6 @@ export interface GuestViewTranslations {
 			program: string;
 			/** Rescued food, "best by" dates, and the food safety guidelines followed. */
 			rescuedFood: string;
-			checkItems: string;
 			/**
 			 * Link text for FoodSafety.gov's food safety charts. The site is in English, so every other
 			 * language says so.
@@ -970,8 +969,6 @@ export const translations = {
 						'The Bay Compassion’s food pantry is an emergency food program. It is free, and all are welcome.',
 					rescuedFood:
 						'Much of our food is rescued from grocery stores and donors. Some items may be at or past their “best by” date. That date is about quality, not safety. All food is inspected and handled following Food Bank of Contra Costa and Solano and county food safety guidelines.',
-					checkItems:
-						'Please check items before eating them. Don’t eat anything that looks or smells spoiled, or that comes in a bulging or leaking can.',
 					bestByPosterLink: 'Is My Food Okay to Eat? The food bank’s guide to date labels (PDF)',
 					foodSafetyLink: 'Food safety charts from FoodSafety.gov',
 					confirmation:
@@ -1619,8 +1616,6 @@ export const translations = {
 						'La despensa de alimentos de The Bay Compassion es un programa de alimentos de emergencia. Es gratuita y todas las personas son bienvenidas.',
 					rescuedFood:
 						'Gran parte de nuestros alimentos se rescata de supermercados y donantes. Algunos productos pueden estar en su fecha de «consumir preferentemente antes de» o haberla pasado. Esa fecha se refiere a la calidad, no a la seguridad. Todos los alimentos se inspeccionan y se manejan según las pautas de seguridad alimentaria de Food Bank of Contra Costa and Solano y del condado.',
-					checkItems:
-						'Revise los productos antes de comerlos. No coma nada que se vea o huela descompuesto, ni nada que venga en una lata abombada o con fugas.',
 					bestByPosterLink:
 						'¿Está bien consumir mi comida? Guía del banco de alimentos sobre las fechas en las etiquetas (PDF)',
 					foodSafetyLink: 'Tablas de seguridad alimentaria de FoodSafety.gov (en inglés)',
@@ -2271,8 +2266,6 @@ export const translations = {
 						'مرکز توزیع غذای The Bay Compassion یک برنامهٔ غذای اضطراری است. رایگان است و همه می‌توانند از آن استفاده کنند.',
 					rescuedFood:
 						'بخش زیادی از غذای ما از فروشگاه‌های مواد غذایی و اهداکنندگان نجات داده می‌شود. ممکن است تاریخ «بهترین زمان مصرف» برخی اقلام رسیده یا گذشته باشد. این تاریخ دربارهٔ کیفیت است، نه ایمنی. همهٔ غذاها طبق دستورالعمل‌های ایمنی غذایی Food Bank of Contra Costa and Solano و شهرستان بازرسی و نگهداری می‌شوند.',
-					checkItems:
-						'لطفاً اقلام را پیش از خوردن بررسی کنید. چیزی را که ظاهر یا بوی فاسد دارد، یا در قوطیِ برآمده یا نشت‌کرده است، نخورید.',
 					bestByPosterLink:
 						'آیا غذای من قابل خوردن است؟ راهنمای بانک غذا درباره تاریخ‌های روی برچسب (PDF، به انگلیسی)',
 					foodSafetyLink: 'جدول‌های ایمنی غذا در FoodSafety.gov (به انگلیسی)',
@@ -2918,8 +2911,6 @@ export const translations = {
 						'Ang food pantry ng The Bay Compassion ay isang emergency food program. Libre ito, at malugod na tinatanggap ang lahat.',
 					rescuedFood:
 						'Karamihan sa aming pagkain ay sinagip mula sa mga grocery store at donor. Maaaring nasa o lampas na sa petsang “best by” ang ilang item. Ang petsang iyon ay tungkol sa kalidad, hindi sa kaligtasan. Lahat ng pagkain ay sinusuri at hinahawakan ayon sa mga alituntunin sa kaligtasan ng pagkain ng Food Bank of Contra Costa and Solano at ng county.',
-					checkItems:
-						'Pakisuri ang mga item bago kainin. Huwag kainin ang anumang mukhang sira o amoy-sira, o nasa latang umbok o tumutulo.',
 					bestByPosterLink:
 						'Ligtas pa bang kainin ang pagkain ko? Gabay ng food bank sa mga petsa sa label (PDF, sa Ingles)',
 					foodSafetyLink: 'Mga tsart sa kaligtasan ng pagkain mula sa FoodSafety.gov (sa Ingles)',
@@ -3571,8 +3562,6 @@ export const translations = {
 						'Kho thực phẩm của The Bay Compassion là một chương trình thực phẩm khẩn cấp. Chương trình miễn phí và chào đón tất cả mọi người.',
 					rescuedFood:
 						'Phần lớn thực phẩm của chúng tôi được thu hồi từ các cửa hàng tạp hóa và nhà tài trợ. Một số món có thể đã đến hoặc đã quá ngày “tốt nhất trước ngày” (best by). Ngày đó nói về chất lượng, không phải về an toàn. Tất cả thực phẩm đều được kiểm tra và xử lý theo hướng dẫn an toàn thực phẩm của Food Bank of Contra Costa and Solano và của quận.',
-					checkItems:
-						'Vui lòng kiểm tra thực phẩm trước khi ăn. Không ăn bất cứ thứ gì trông hoặc có mùi hư hỏng, hoặc đựng trong lon bị phồng hay rò rỉ.',
 					bestByPosterLink:
 						'Thực phẩm của tôi còn ăn được không? Hướng dẫn của ngân hàng thực phẩm về ngày ghi trên nhãn (PDF, bằng tiếng Anh)',
 					foodSafetyLink: 'Bảng an toàn thực phẩm của FoodSafety.gov (bằng tiếng Anh)',
@@ -4207,8 +4196,6 @@ export const translations = {
 					program: 'The Bay Compassion 的食品分发处是一个紧急食品项目。完全免费，欢迎所有人。',
 					rescuedFood:
 						'我们的大部分食品是从杂货店和捐赠者处回收而来。部分食品可能已到或已过“最佳食用日期”。该日期关乎品质，而非安全。所有食品均按照 Food Bank of Contra Costa and Solano 及县政府的食品安全指南进行检查和处理。',
-					checkItems:
-						'食用前请检查食品。看起来或闻起来已变质的食品，以及罐身鼓胀或渗漏的罐头，请勿食用。',
 					bestByPosterLink: '我的食品还能吃吗？食物银行关于标签日期的指南（PDF，英文）',
 					foodSafetyLink: 'FoodSafety.gov 食品安全图表（英文）',
 					confirmation: '继续即表示我确认：我申请这些食品是因为我的家庭需要食品援助。',
@@ -4825,8 +4812,6 @@ export const translations = {
 						'بنك الطعام التابع لـ The Bay Compassion برنامج طعام طارئ. وهو مجاني، والجميع مرحَّب بهم.',
 					rescuedFood:
 						'يُنقَذ كثير من طعامنا من متاجر البقالة والمتبرعين. قد تكون بعض المواد قد بلغت تاريخ «يُفضَّل استهلاكه قبل» أو تجاوزته. هذا التاريخ يتعلق بالجودة، لا بالسلامة. يُفحَص كل الطعام ويُتعامَل معه وفق إرشادات سلامة الغذاء الخاصة بـ Food Bank of Contra Costa and Solano والمقاطعة.',
-					checkItems:
-						'يُرجى فحص المواد قبل تناولها. لا تتناول أي شيء يبدو فاسدًا أو تفوح منه رائحة فساد، أو يأتي في علبة منتفخة أو يتسرب منها.',
 					bestByPosterLink:
 						'هل طعامي صالح للأكل؟ دليل بنك الطعام لتواريخ الملصقات (PDF، باللغة الإنجليزية)',
 					foodSafetyLink: 'جداول سلامة الغذاء على FoodSafety.gov (باللغة الإنجليزية)',
@@ -5465,8 +5450,6 @@ export const translations = {
 						'La banque alimentaire de The Bay Compassion est un programme d’aide alimentaire d’urgence. Elle est gratuite et ouverte à tous.',
 					rescuedFood:
 						'Une grande partie de nos denrées est récupérée auprès d’épiceries et de donateurs. Certains produits peuvent avoir atteint ou dépassé leur date « à consommer de préférence avant ». Cette date concerne la qualité, pas la sécurité. Toutes les denrées sont inspectées et manipulées selon les consignes de sécurité alimentaire de Food Bank of Contra Costa and Solano et du comté.',
-					checkItems:
-						'Veuillez vérifier les produits avant de les consommer. Ne mangez rien qui semble avarié ou qui sent mauvais, ni rien qui se trouve dans une boîte bombée ou qui fuit.',
 					bestByPosterLink:
 						'Mes aliments sont-ils bons à manger ? Le guide de la banque alimentaire sur les dates d’étiquette (PDF, en anglais)',
 					foodSafetyLink: 'Tableaux de sécurité alimentaire de FoodSafety.gov (en anglais)',
@@ -6121,8 +6104,6 @@ export const translations = {
 						'A despensa de alimentos da The Bay Compassion é um programa de alimentos de emergência. É gratuita e todos são bem-vindos.',
 					rescuedFood:
 						'Grande parte dos nossos alimentos é resgatada de mercados e doadores. Alguns itens podem ter chegado à data de “consumir preferencialmente antes de” ou passado dela. Essa data se refere à qualidade, não à segurança. Todos os alimentos são inspecionados e manuseados de acordo com as diretrizes de segurança alimentar do Food Bank of Contra Costa and Solano e do condado.',
-					checkItems:
-						'Verifique os itens antes de consumi-los. Não coma nada que pareça ou cheire estragado, nem nada que venha em uma lata estufada ou vazando.',
 					bestByPosterLink:
 						'Minha comida ainda pode ser consumida? Guia do banco de alimentos sobre as datas nos rótulos (PDF, em inglês)',
 					foodSafetyLink: 'Tabelas de segurança alimentar do FoodSafety.gov (em inglês)',
@@ -6771,8 +6752,6 @@ export const translations = {
 						'Продовольственный пункт The Bay Compassion — это программа экстренной продовольственной помощи. Она бесплатна, и мы рады всем.',
 					rescuedFood:
 						'Большая часть наших продуктов спасена от выбрасывания в продуктовых магазинах или получена от доноров. У некоторых продуктов срок «лучше употребить до» может наступить или уже пройти. Эта дата говорит о качестве, а не о безопасности. Все продукты проверяются и хранятся в соответствии с правилами пищевой безопасности Food Bank of Contra Costa and Solano и округа.',
-					checkItems:
-						'Пожалуйста, проверяйте продукты перед едой. Не ешьте ничего, что выглядит или пахнет испорченным, а также консервы во вздутых или протекающих банках.',
 					bestByPosterLink:
 						'Можно ли есть мои продукты? Памятка продовольственного банка о датах на этикетках (PDF, на английском)',
 					foodSafetyLink: 'Таблицы безопасности продуктов на FoodSafety.gov (на английском)',
