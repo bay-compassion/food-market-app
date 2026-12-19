@@ -3,6 +3,8 @@
   "AUTH0_EXPORT_IDENTIFIERS": false,
   "AUTH0_EXPORT_SECRETS": false,
   "AUTH0_EXCLUDED_CLIENTS": ["Bay Compassion Auth0 Deploy CLI"],
+  "AUTH0_EXCLUDED_DATABASES": ["Username-Password-Authentication"],
+  "AUTH0_EXCLUDED_CONNECTIONS": ["google-oauth2"],
   "EXCLUDED_PROPS": {
     "clients": ["client_id", "client_secret", "signing_keys", "created_at", "updated_at"],
     "resourceServers": ["id"],
