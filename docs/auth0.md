@@ -101,6 +101,15 @@ database connections, roles, the email provider, and basic tenant settings. This
 include unrelated resources when they share the same Auth0 tenant, so keep only intended resources
 in the reviewed configuration.
 
+The config also leaves out the two login connections, `Username-Password-Authentication` and
+`google-oauth2`, by name. Other apps in this tenant are managed from their own repositories, and
+each enables itself on these connections. An import here turns off any application on these
+connections that `tenant.yaml` doesn't list, so people couldn't sign in to those apps. The
+connections' entries stay in `tenant.yaml` as a record of their settings, but an import no longer
+applies them: change those settings in the dashboard, then copy them back from an export. The
+database connection can still appear in a plan's output, because the Deploy CLI's preview doesn't
+filter it; the import skips it.
+
 The config also excludes the Deploy CLI application by name and strips resource IDs, client IDs,
 client secrets, signing keys, and creation/update timestamps during both export and import. These
 guards keep machine-specific identifiers and credentials from returning on a later sync. The Node
