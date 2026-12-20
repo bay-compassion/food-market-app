@@ -43,6 +43,29 @@ The label size lives in one place, `NameTag.label` in
 [`src/models/name-tag.ts`](../src/models/name-tag.ts). The on-screen tag is drawn at the same
 proportions, so changing labels means changing that one value.
 
+## QR code cards
+
+The same printer prints QR codes on the same 30857 labels, stood upright (57 × 102 mm) rather than
+across. Admins and team leaders send them from the Today screen's **Printing Station** section,
+under **QR Code Cards**: pick a card and a language, and set how many copies, up to 25.
+
+- **Market Flyer** is a pocket version of the paper flyer, for when those run out. It has only what
+  a guest needs: the market's name and address, the code to sign up with, the Saturday times, and
+  the reminder to bring the same phone. Apart from the address (`src/services/market-address.ts`),
+  its words come from the guest app's _How it works_ page in the chosen language, so it says
+  nothing that page doesn't. That means nothing about standby, which is never advertised in print.
+- **Premarket Code** is the volunteers' check-in code, the same every week. It prints in English.
+- **Standby Code** is the current session's code, with the day printed on it, since a code works for
+  one session only. With no session running there is no code, and nothing prints.
+
+A name tag sent while cards are waiting prints first, since its guest is standing at the desk.
+The server puts the standby code on the job, because the station's account can't read it. The
+station builds each address from its own origin, as the posters do. The card layouts live in
+`src/components/print-station/qr-cards/`, and the upright size is `QrCard.label` in
+[`src/models/qr-card.ts`](../src/models/qr-card.ts). The desktop app prints any label taller than
+it is wide in portrait, so it needed no change. Storybook's **Staff/Print Station/QR Code Card**
+shows each card in every language at its real size.
+
 ## Setting it up
 
 1. Install Dymo's software for the LabelWriter 450 on the station's computer (it includes the
@@ -168,7 +191,7 @@ minutes — shows only the first. The printer test tag records nothing.
 ## What to check on the real printer
 
 - The station puts the tag on a page the label's size with no margins, and print-only CSS hides
-  everything else on it (`NameTagPrint`). So each print is exactly one label.
+  everything else on it (`LabelPrint`). So each print is exactly one label.
 - Only tested by printing to PDF from Chromium (one 101.6 × 57.15 mm page). **Check it on the
   LabelWriter before relying on it at a market:** that the tag runs along the label rather than
   being rotated or shrunk onto it, that one tag uses one label rather than two, and that nothing is
@@ -177,5 +200,9 @@ minutes — shows only the first. The printer test tag records nothing.
   the page is landscape, and the page is scaled down to fit. In the Chrome backup, choose the 30857
   paper in landscape, or with the scale at 100%, in the dialog print of step 7. The app sets the
   page size itself, so a small tag there means the labels or the driver are wrong.
+- QR code cards print upright, on a page taller than it is wide. Check that one card uses one
+  label, that its top and bottom lines (the market's name, and the reminder or date at its foot)
+  aren't cut off at the ends of the label, and that a phone scans each card's code. Check the
+  Chrome backup prints them upright too, at 100%.
 - The number prints white on a solid black block. Chrome prints that background (the card sets
   `print-color-adjust: exact`), but check the block comes out solid rather than streaked.

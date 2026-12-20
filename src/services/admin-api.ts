@@ -19,7 +19,7 @@ import type {
 } from './household-service';
 import type { KioskUnlockCode } from './kiosk-unlock.ts';
 import { lotteryWeightFor, type LotteryWeightTier } from './lotteryWeight.ts';
-import type { PrintJobSubmission } from './print-jobs.ts';
+import type { PrintJobSubmission, QrCardRequest } from './print-jobs.ts';
 import type { SessionDeletionPreview } from './session-deletion.ts';
 import type { SessionStatus } from './sessionStateMachine.ts';
 import type { VisitEvent } from './visit-events.ts';
@@ -252,6 +252,14 @@ export class AdminApi {
 	async sendTestNameTag(): Promise<PrintJobSubmission> {
 		return this.readJson<PrintJobSubmission>(
 			await this.send('POST', '/api/admin/print-jobs/test', {}),
+			'print_job',
+		);
+	}
+
+	/** Sends QR code cards to the print station, to print upright on its labels. */
+	async sendQrCards(request: QrCardRequest): Promise<PrintJobSubmission> {
+		return this.readJson<PrintJobSubmission>(
+			await this.send('POST', '/api/admin/print-jobs/cards', request),
 			'print_job',
 		);
 	}

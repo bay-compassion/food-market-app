@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import type { PrintJobSubmission } from '../../../src/services/print-jobs.js';
+import { isLocale, type Locale } from '../../../src/locales.js';
+import {
+	isQrCardKind,
+	maxQrCardCopies,
+	type PrintJobSubmission,
+	type QrCardKind,
+} from '../../../src/services/print-jobs.js';
 import type { NameTagEventKind, VisitEventActor } from '../../../src/services/visit-events.js';
 import { type AdminEnv, withPermission, workerActor } from '../../lib/http-auth.mjs';
 import {
@@ -12,9 +18,15 @@ import {
 } from '../../lib/http.mjs';
 import { getLogger } from '../../lib/logging.mjs';
 import { nameTagFor, PrintQueue, printQueue } from '../../services/print-queue.mjs';
+import { currentStandbyCode } from '../../services/standby.mjs';
 import { recordNameTagEvent } from '../../services/visit-events.mjs';
 
 const submissionSchema = z.object({ visitId: z.uuid() });
+const cardRequestSchema = z.object({
+	kind: z.custom<QrCardKind>(isQrCardKind),
+	locale: z.custom<Locale>(isLocale),
+	copies: z.number().int().min(1).max(maxQrCardCopies),
+});
 const jobIdSchema = z.string().regex(/^\d{15}-[0-9a-f-]{36}$/);
 
 export const printJobRoutes = createRouter<AdminEnv>();
@@ -100,6 +112,44 @@ printJobRoutes.post('/print-jobs/test', withPermission('run:queue'), async () =>
 printJobRoutes.all('/print-jobs/test', methodNotAllowed);
 
 /**
+ * A worker prints QR code cards on the label printer: the premarket's code, the session's standby
+ * code, or the guests' market flyer, in one language, as many as they ask for. The same people who
+ * print the posters, since the standby code is theirs alone to hand out. The standby code is read
+ * here and put on the job, because the station's own account may not read it.
+ */
+printJobRoutes.post('/print-jobs/cards', withPermission('manage:sessions'), async (context) => {
+	const request = cardRequestSchema.safeParse(await jsonBody(context.req.raw));
+
+	if (!request.success) {
+		return jsonError('Please choose a card, a language, and how many to print.');
+	}
+
+	const queue = printQueue();
+
+	if (!(await queue.isStationOnline())) {
+		return Response.json({
+			queued: false,
+			reason: 'station_offline',
+		} satisfies PrintJobSubmission);
+	}
+
+	const { kind, locale, copies } = request.data;
+	const standbyCode = kind === 'standby_code' ? await currentStandbyCode() : null;
+
+	if (kind === 'standby_code' && !standbyCode) {
+		return Response.json({ queued: false, reason: 'no_session' } satisfies PrintJobSubmission);
+	}
+
+	await queue.enqueueCards(
+		{ kind, locale: kind === 'premarket_code' ? 'en' : locale, standbyCode },
+		copies,
+	);
+
+	return Response.json({ queued: true } satisfies PrintJobSubmission, { status: 202 });
+});
+printJobRoutes.all('/print-jobs/cards', methodNotAllowed);
+
+/**
  * The print station removes a tag once it has printed it, which is when the visit's history
  * records the print. A retried removal finds the tag gone and records nothing more.
  */
@@ -112,7 +162,7 @@ printJobRoutes.delete('/print-jobs/:id', withPermission('print:name-tags'), asyn
 
 	const job = await printQueue().complete(id.data);
 
-	if (job && !PrintQueue.isTestTag(job)) {
+	if (job && PrintQueue.isGuestTag(job)) {
 		await recordTag('tag_printed', job, workerActor(context));
 	}
 

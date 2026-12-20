@@ -162,6 +162,8 @@ const preview: Preview = {
 						['Board', 'Language Pill'],
 						'Queue Desk',
 						['Line', 'Name Tag Card', 'Room Display Code'],
+						'Print Station',
+						['QR Code Card'],
 					],
 					'Steward',
 					'Admin',

@@ -7,7 +7,13 @@ import { z } from 'zod';
 import { db } from '../../db/index.mjs';
 import { guests, visits } from '../../db/schema.mjs';
 import { isLocale, type Locale } from '../../src/locales.js';
-import type { NameTagPrintJob } from '../../src/services/print-jobs.js';
+import {
+	isQrCardKind,
+	type NameTagPrintJob,
+	type PrintJob,
+	type QrCardKind,
+	type QrCardPrintJob,
+} from '../../src/services/print-jobs.js';
 import { isVisitTrack, type VisitTrack } from '../../src/services/visit-track.js';
 import { tracedQuery } from '../lib/sentry.mjs';
 
@@ -36,7 +42,13 @@ const jobLifetimeMs = 5 * 60_000;
 /** A station that has not checked in for this long is offline. Several of its 2-second polls. */
 const stationTimeoutMs = 15_000;
 
-const jobSchema = z.object({
+/** What a job carries before the queue gives it an id and a time. */
+type NewPrintJob<Job extends PrintJob = PrintJob> = Job extends unknown
+	? Omit<Job, 'id' | 'requestedAt'>
+	: never;
+
+const nameTagSchema = z.object({
+	kind: z.literal('name_tag'),
 	id: z.string(),
 	visitId: z.string(),
 	firstName: z.string(),
@@ -53,6 +65,21 @@ const jobSchema = z.object({
 	locale: z.custom<Locale>(isLocale),
 	requestedAt: z.iso.datetime(),
 });
+const qrCardSchema = z.object({
+	kind: z.custom<QrCardKind>(isQrCardKind),
+	id: z.string(),
+	locale: z.custom<Locale>(isLocale),
+	standbyCode: z.string().nullable(),
+	requestedAt: z.iso.datetime(),
+});
+/** A job stored before there were QR code cards has no kind, and is a name tag. */
+const jobSchema = z.preprocess(
+	(value) =>
+		typeof value === 'object' && value !== null && !('kind' in value)
+			? { ...value, kind: 'name_tag' }
+			: value,
+	z.union([nameTagSchema, qrCardSchema]),
+);
 const heartbeatSchema = z.object({ at: z.number().finite() });
 
 /**
@@ -71,6 +98,7 @@ export class PrintQueue {
 	 * layout prints.
 	 */
 	static readonly testTag: Omit<NameTagPrintJob, 'id' | 'requestedAt'> = {
+		kind: 'name_tag',
 		visitId: 'printer-test',
 		firstName: 'Printer Test',
 		lastInitial: '',
@@ -87,6 +115,11 @@ export class PrintQueue {
 		return tag.visitId === PrintQueue.testTag.visitId;
 	}
 
+	/** Whether a printed job was a real guest's name tag, which goes into their visit's history. */
+	static isGuestTag(job: PrintJob): job is NameTagPrintJob {
+		return job.kind === 'name_tag' && !PrintQueue.isTestTag(job);
+	}
+
 	private readonly storage: PrintQueueStorage;
 	private readonly now: () => number;
 
@@ -95,24 +128,39 @@ export class PrintQueue {
 		this.now = options.now ?? (() => Date.now());
 	}
 
-	/** Queues a tag. The id leads with the time so waiting tags list in the order they were sent. */
-	async enqueue(tag: Omit<NameTagPrintJob, 'id' | 'requestedAt'>): Promise<NameTagPrintJob> {
+	/** Queues a job. The id leads with the time so waiting jobs list in the order they were sent. */
+	async enqueue<Job extends NewPrintJob>(
+		job: Job,
+	): Promise<Job & Pick<PrintJob, 'id' | 'requestedAt'>> {
 		const now = this.now();
-		const job: NameTagPrintJob = {
-			...tag,
+		const queued = {
+			...job,
 			id: `${String(now).padStart(15, '0')}-${randomUUID()}`,
 			requestedAt: new Date(now).toISOString(),
 		};
 
-		await this.storage.write(`${jobPrefix}${job.id}`, job);
+		await this.storage.write(`${jobPrefix}${queued.id}`, queued);
 
-		return job;
+		return queued;
 	}
 
-	/** Every tag still worth printing, oldest first. Expired or unreadable entries are cleared. */
-	async pending(): Promise<NameTagPrintJob[]> {
+	/**
+	 * Queues `copies` of a QR code card, one job each, so the station prints and removes them one at
+	 * a time like tags. Copies share a millisecond at most, and are alike, so their order is moot.
+	 */
+	async enqueueCards(
+		card: Omit<QrCardPrintJob, 'id' | 'requestedAt'>,
+		copies: number,
+	): Promise<void> {
+		for (let copy = 0; copy < copies; copy++) {
+			await this.enqueue(card);
+		}
+	}
+
+	/** Every job still worth printing, oldest first. Expired or unreadable entries are cleared. */
+	async pending(): Promise<PrintJob[]> {
 		const keys = (await this.storage.keys(jobPrefix)).sort();
-		const jobs: NameTagPrintJob[] = [];
+		const jobs: PrintJob[] = [];
 
 		for (const key of keys) {
 			const job = jobSchema.safeParse(await this.storage.read(key));
@@ -128,10 +176,10 @@ export class PrintQueue {
 	}
 
 	/**
-	 * Removes a printed tag and hands it back, so the caller can record what printed. Null for one
+	 * Removes a printed job and hands it back, so the caller can record what printed. Null for one
 	 * already gone, which is not an error: a station retrying a removal that went through.
 	 */
-	async complete(id: string): Promise<NameTagPrintJob | null> {
+	async complete(id: string): Promise<PrintJob | null> {
 		const key = `${jobPrefix}${id}`;
 		const job = jobSchema.safeParse(await this.storage.read(key));
 
@@ -204,6 +252,7 @@ export async function nameTagFor(
 	}
 
 	return {
+		kind: 'name_tag',
 		visitId,
 		firstName: row.firstName.trim(),
 		lastInitial: row.lastName.trim().charAt(0).toLocaleUpperCase(),

@@ -1,5 +1,5 @@
 import { adminTranslations } from '@/adminLocales.ts';
-import { type Translation, translations } from '@/locales.ts';
+import { directionOf, type Translation, translations } from '@/locales.ts';
 import { LanguagePreference } from '@/models/language-preference.ts';
 import { makeReactive } from '@/services/make-reactive.ts';
 import { StorageKey } from '@/services/storage.service.ts';
@@ -25,7 +25,7 @@ export class TranslationStore {
 	}
 
 	get dir(): 'rtl' | 'ltr' {
-		return ['ar', 'fa'].includes(this.locale) ? 'rtl' : 'ltr';
+		return directionOf(this.locale);
 	}
 
 	constructor(

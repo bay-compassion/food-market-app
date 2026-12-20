@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { NameTagPrintJob } from '../services/print-jobs';
+import { NameTag } from '../models/name-tag';
+import { QrCard } from '../models/qr-card';
+import type { NameTagPrintJob, QrCardPrintJob } from '../services/print-jobs';
 import type { PrintJobsResult } from '../services/print-station-api';
 import { PrintStationStore } from './print-station.store';
 
 function job(id: string, firstName = 'Maria'): NameTagPrintJob {
 	return {
 		id,
+		kind: 'name_tag',
 		visitId: `visit-${id}`,
 		firstName,
 		lastInitial: 'S',
@@ -16,6 +19,16 @@ function job(id: string, firstName = 'Maria'): NameTagPrintJob {
 		standbyNumber: null,
 		track: 'lottery' as const,
 		locale: 'es',
+		requestedAt: '2026-10-05T18:00:00.000Z',
+	};
+}
+
+function flyer(id: string): QrCardPrintJob {
+	return {
+		id,
+		kind: 'market_flyer',
+		locale: 'es',
+		standbyCode: null,
 		requestedAt: '2026-10-05T18:00:00.000Z',
 	};
 }
@@ -77,6 +90,29 @@ describe('PrintStationStore', () => {
 
 		// Assert
 		expect(store.currentTag?.numberLabel).toBe('S3');
+	});
+
+	it('prints a name tag ahead of cards that were sent before it', async () => {
+		// Arrange
+		const { store } = stationReturning({
+			ok: true,
+			jobs: [flyer('1'), flyer('2'), job('3', 'Linh')],
+		});
+
+		await store.poll();
+
+		// Act
+		const first = store.current;
+		const label = store.currentLabel;
+
+		await store.printed(first!);
+
+		// Assert
+		expect(first?.id).toBe('3');
+		expect(label).toBe(NameTag.label);
+		expect(store.current?.id).toBe('1');
+		expect(store.currentCard?.kind).toBe('market_flyer');
+		expect(store.currentLabel).toBe(QrCard.label);
 	});
 
 	it('does not queue a tag twice when the server hands it back again', async () => {

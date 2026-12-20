@@ -152,6 +152,16 @@ describe('endpoint permissions', () => {
 			'run:queue',
 		],
 		[
+			'printing QR code cards',
+			printJobsHandler,
+			json('https://x/api/admin/print-jobs/cards', 'POST', {
+				kind: 'market_flyer',
+				locale: 'en',
+				copies: 1,
+			}),
+			'manage:sessions',
+		],
+		[
 			'asking whether a print station is online',
 			printJobsHandler,
 			json('https://x/api/admin/print-station', 'GET'),
