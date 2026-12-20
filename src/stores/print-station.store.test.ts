@@ -62,6 +62,23 @@ describe('PrintStationStore', () => {
 		expect(store.checkedAt).toBe(1_000);
 	});
 
+	it('prints a standby guest’s S number on their tag', async () => {
+		// Arrange
+		const standby: NameTagPrintJob = {
+			...job('a'),
+			queuePosition: null,
+			standbyNumber: 3,
+			track: 'postmarket',
+		};
+		const { store } = stationReturning({ ok: true, jobs: [standby] });
+
+		// Act
+		await store.poll();
+
+		// Assert
+		expect(store.currentTag?.numberLabel).toBe('S3');
+	});
+
 	it('does not queue a tag twice when the server hands it back again', async () => {
 		// Arrange
 		const { store } = stationReturning(

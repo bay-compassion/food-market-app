@@ -2,6 +2,7 @@ import { asc, eq } from 'drizzle-orm';
 
 import { db } from '../../db/index.mjs';
 import { visitEvents, visits } from '../../db/schema.mjs';
+import { QueueNumber, type QueueNumberSource } from '../../src/models/queue-number.js';
 import type {
 	NameTagEventKind,
 	VisitEvent,
@@ -57,18 +58,10 @@ export async function recordVisitEvents(tx: Transaction, events: NewVisitEvent[]
  */
 export async function recordNameTagEvent(
 	kind: NameTagEventKind,
-	tag: { visitId: string; queuePosition: number | null; priorityNumber: number | null },
+	tag: QueueNumberSource & { visitId: string },
 	actor: VisitEventActor,
 ) {
-	const details: VisitEventDetails = {};
-
-	if (tag.queuePosition !== null) {
-		details.queuePosition = tag.queuePosition;
-	}
-
-	if (tag.priorityNumber !== null) {
-		details.priorityNumber = tag.priorityNumber;
-	}
+	const details: VisitEventDetails = QueueNumber.of(tag)?.toDetails() ?? {};
 
 	await tracedQuery('visit_events.record_name_tag', () =>
 		db.transaction(async (tx) => {
