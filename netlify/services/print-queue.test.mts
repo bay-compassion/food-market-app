@@ -20,6 +20,7 @@ function queueWith(start = Date.parse('2026-10-05T18:00:00.000Z')) {
 }
 
 const maria = {
+	kind: 'name_tag' as const,
 	visitId: 'visit-1',
 	firstName: 'Maria',
 	lastInitial: 'S',
@@ -44,7 +45,10 @@ describe('PrintQueue', () => {
 		const pending = await queue.pending();
 
 		// Assert
-		expect(pending.map((job) => job.firstName)).toEqual(['Maria', 'Linh']);
+		expect(pending.map((job) => job.kind === 'name_tag' && job.firstName)).toEqual([
+			'Maria',
+			'Linh',
+		]);
 		expect(pending[0]).toMatchObject({ ...maria, requestedAt: '2026-10-05T18:00:00.000Z' });
 	});
 
@@ -62,6 +66,37 @@ describe('PrintQueue', () => {
 
 		// Assert
 		expect(pending).toEqual([{ ...job, pronunciation: null }]);
+	});
+
+	it('reads a tag sent before QR code cards existed as a name tag', async () => {
+		// Arrange
+		const { queue, entries } = queueWith();
+		const job = await queue.enqueue(maria);
+		const key = [...entries.keys()].find((entry) => entry.endsWith(job.id))!;
+		const { kind: _, ...older } = entries.get(key) as Record<string, unknown>;
+
+		entries.set(key, older);
+
+		// Act
+		const pending = await queue.pending();
+
+		// Assert
+		expect(pending).toEqual([job]);
+	});
+
+	it('queues one job for every copy of a QR code card', async () => {
+		// Arrange
+		const { queue } = queueWith();
+		const card = { kind: 'market_flyer' as const, locale: 'es' as const, standbyCode: null };
+
+		// Act
+		await queue.enqueueCards(card, 3);
+		const pending = await queue.pending();
+
+		// Assert
+		expect(pending).toHaveLength(3);
+		expect(pending.every((job) => job.kind === 'market_flyer' && job.locale === 'es')).toBe(true);
+		expect(new Set(pending.map(({ id }) => id)).size).toBe(3);
 	});
 
 	it('removes a printed tag, hands it back once, and shrugs off removing it twice', async () => {

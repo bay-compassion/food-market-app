@@ -1,4 +1,4 @@
-import type { NameTagPrintJob } from './print-jobs.ts';
+import type { PrintJob } from './print-jobs.ts';
 import {
 	stationRequest,
 	type StationFailure,
@@ -6,14 +6,14 @@ import {
 } from './station-request.ts';
 
 export type PrintJobsResult =
-	| { ok: true; jobs: NameTagPrintJob[] }
+	| { ok: true; jobs: PrintJob[] }
 	| { ok: false; failure: StationFailure };
 
 /** The print station's requests, reporting failure as a reason rather than throwing. */
 export class PrintStationApi {
 	constructor(private readonly options: StationRequestOptions) {}
 
-	/** Collects the tags waiting to print. The server counts each collection as the station's heartbeat. */
+	/** Collects the tags and cards waiting to print. The server counts each collection as the station's heartbeat. */
 	async printJobs(): Promise<PrintJobsResult> {
 		const result = await stationRequest(this.options, '/api/admin/print-jobs');
 
@@ -22,7 +22,7 @@ export class PrintStationApi {
 		}
 
 		try {
-			const { jobs } = (await result.response.json()) as { jobs: NameTagPrintJob[] };
+			const { jobs } = (await result.response.json()) as { jobs: PrintJob[] };
 
 			return { ok: true, jobs };
 		} catch {
@@ -30,7 +30,7 @@ export class PrintStationApi {
 		}
 	}
 
-	/** Removes a printed tag. Resolves to whether the server took it off the queue. */
+	/** Removes a printed tag or card. Resolves to whether the server took it off the queue. */
 	async complete(id: string): Promise<boolean> {
 		const result = await stationRequest(
 			this.options,

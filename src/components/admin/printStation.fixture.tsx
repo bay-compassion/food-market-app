@@ -10,8 +10,8 @@ import { NotificationToasts } from '../ui/NotificationToasts';
 export type StationState = 'online' | 'offline' | 'unknown';
 
 /**
- * A store whose API answers the station check with the chosen state, and takes a test tag while
- * online.
+ * A store whose API answers the station check with the chosen state, and takes a test tag and
+ * QR code cards while online.
  *
  * Shared by the Checklist's and the Today screen's stories, which show the same station.
  */
@@ -26,7 +26,7 @@ export function PrintStationFixture({
 		// `AdminApi` only ever requests a plain path string.
 		const request = (url: string) =>
 			Promise.resolve(
-				url.endsWith('/print-jobs/test')
+				url.endsWith('/print-jobs/test') || url.endsWith('/print-jobs/cards')
 					? Response.json({ queued: true }, { status: 202 })
 					: Response.json({ online: station === 'online' }),
 			);

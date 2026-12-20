@@ -5,11 +5,13 @@ import type { CheckInAppBridge } from '../components/print-station/check-in-app'
 import { PrintStationProvider } from '../components/print-station/print-station-context';
 import { StationPrinter } from '../components/print-station/StationPrinter';
 import { NameTag } from '../models/name-tag';
-import type { NameTagPrintJob } from '../services/print-jobs';
+import { QrCard } from '../models/qr-card';
+import type { NameTagPrintJob, PrintJob, QrCardPrintJob } from '../services/print-jobs';
 import { PrintStationStore } from '../stores/print-station.store';
 
 const maria: NameTagPrintJob = {
 	id: '001791230000000-a',
+	kind: 'name_tag',
 	visitId: '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd7f3a',
 	firstName: 'Maria',
 	lastInitial: 'S',
@@ -28,7 +30,15 @@ afterEach(() => {
 	delete window.checkInApp;
 });
 
-function stationWith(job: NameTagPrintJob, complete = vi.fn().mockResolvedValue(true)) {
+const flyer: QrCardPrintJob = {
+	kind: 'market_flyer',
+	id: '001791230000001-b',
+	locale: 'es',
+	standbyCode: null,
+	requestedAt: '2026-10-05T18:00:00.000Z',
+};
+
+function stationWith(job: PrintJob, complete = vi.fn().mockResolvedValue(true)) {
 	return new PrintStationStore({
 		api: { printJobs: vi.fn().mockResolvedValue({ ok: true, jobs: [job] }), complete },
 	});
@@ -49,7 +59,7 @@ describe('StationPrinter', () => {
 				<StationPrinter />
 			</PrintStationProvider>,
 		);
-		const label = document.body.querySelector('.name-tag-print .name-tag');
+		const label = document.body.querySelector('.label-print .name-tag');
 
 		// Assert
 		expect(label?.textContent).toContain('Maria S.');
@@ -121,5 +131,31 @@ describe('StationPrinter', () => {
 		await waitFor(() => expect(appPrint).toHaveBeenCalledTimes(2));
 		await waitFor(() => expect(complete).toHaveBeenCalledWith(maria.id));
 		expect(complete).toHaveBeenCalledOnce();
+	});
+
+	it('prints a QR code card upright, on the same label stood on its end', async () => {
+		// Arrange
+		const appPrint = vi.fn().mockResolvedValue(undefined);
+
+		window.checkInApp = { printer: { print: appPrint } };
+		const complete = vi.fn().mockResolvedValue(true);
+		const station = stationWith(flyer, complete);
+
+		await station.poll();
+
+		// Act
+		render(
+			<PrintStationProvider value={station}>
+				<StationPrinter />
+			</PrintStationProvider>,
+		);
+		const card = document.body.querySelector('.label-print .qr-card');
+
+		// Assert
+		expect(card?.getAttribute('lang')).toBe('es');
+		expect(card?.querySelector('svg')).not.toBeNull();
+		await waitFor(() => expect(appPrint).toHaveBeenCalledWith(QrCard.label));
+		expect(QrCard.label.heightMm).toBeGreaterThan(QrCard.label.widthMm);
+		await waitFor(() => expect(complete).toHaveBeenCalledWith(flyer.id));
 	});
 });

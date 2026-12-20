@@ -52,9 +52,10 @@ const timeFormat = new Intl.DateTimeFormat('en-US', {
 	second: '2-digit',
 });
 
-/** The tags this station printed most recently, newest first, so a volunteer can tell it's working. */
+/** The tags and cards this station printed most recently, newest first, so a volunteer can tell it's working. */
 export const PrintStationLog = observer(function PrintStationLog() {
 	const t = adminTranslations.en.queueDesk.printStation;
+	const cards = adminTranslations.en.qrCards;
 	const { recent } = usePrintStation();
 
 	return (
@@ -64,10 +65,19 @@ export const PrintStationLog = observer(function PrintStationLog() {
 				<ol>
 					{recent.map(({ job, printedAt }) => (
 						<li key={job.id}>
-							<span className="position">{QueueNumber.of(job)?.label ?? '—'}</span>
-							<span>
-								{job.firstName} {job.lastInitial ? `${job.lastInitial}.` : ''}
-							</span>
+							{job.kind === 'name_tag' ? (
+								<>
+									<span className="position">{QueueNumber.of(job)?.label ?? '—'}</span>
+									<span>
+										{job.firstName} {job.lastInitial ? `${job.lastInitial}.` : ''}
+									</span>
+								</>
+							) : (
+								<>
+									<span className="position">QR</span>
+									<span>{cards.kinds[job.kind]}</span>
+								</>
+							)}
 							<span className="language">{job.locale.toUpperCase()}</span>
 							<time dateTime={new Date(printedAt).toISOString()}>
 								{timeFormat.format(printedAt)}

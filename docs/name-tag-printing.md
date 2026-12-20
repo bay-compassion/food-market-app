@@ -43,6 +43,27 @@ The label size lives in one place, `NameTag.label` in
 [`src/models/name-tag.ts`](../src/models/name-tag.ts). The on-screen tag is drawn at the same
 proportions, so changing labels means changing that one value.
 
+## QR code cards
+
+The same printer prints QR codes on the same 30857 labels, stood upright (57 × 102 mm) rather than
+across. Admins and team leaders send them from the Today screen's **Printing Station** section,
+under **QR Code Cards**: pick a card and a language, and set how many copies, up to 25.
+
+- **Market Flyer** is a pocket version of the paper flyer, for when those run out. It has the code
+  to sign up with, the Saturday times, and the reminder to bring the same phone. Its words come from
+  the guest app's _How it works_ page in the chosen language, so it says nothing that page doesn't.
+  That means nothing about standby, which is never advertised in print.
+- **Premarket Code** is the volunteers' check-in code, the same every week. It prints in English.
+- **Standby Code** is the current session's code, with the day printed on it, since a code works for
+  one session only. With no session running there is no code, and nothing prints.
+
+The server puts the standby code on the job, because the station's account can't read it. The
+station builds each address from its own origin, as the posters do. The card layouts live in
+`src/components/print-station/qr-cards/`, and the upright size is `QrCard.label` in
+[`src/models/qr-card.ts`](../src/models/qr-card.ts). The desktop app prints any label taller than
+it is wide in portrait, so it needed no change. Storybook's **Staff/Print Station/QR Code Card**
+shows each card in every language at its real size.
+
 ## Setting it up
 
 1. Install Dymo's software for the LabelWriter 450 on the station's computer (it includes the

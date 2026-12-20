@@ -30,6 +30,11 @@ export function isLocale(value: unknown): value is Locale {
 	return languages.some(({ code }) => code === value);
 }
 
+/** Which way a language's text runs: Arabic and Farsi right to left, the rest left to right. */
+export function directionOf(locale: Locale): 'ltr' | 'rtl' {
+	return locale === 'ar' || locale === 'fa' ? 'rtl' : 'ltr';
+}
+
 export interface VisitStatusTranslations {
 	/** Heads the guest's queue number on the waiting and called cards. A number, not a position. */
 	yourNumberLabel: string;

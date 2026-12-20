@@ -5,6 +5,7 @@ import type { SnapshotKind } from './models/snapshot-schedule.ts';
 import type { TicketOrderKey } from './models/ticket-order.ts';
 import type { AdminView, AdminViewGroup } from './services/admin-views.ts';
 import type { GuestDatabaseFilter } from './services/guest-database-filters.ts';
+import type { QrCardKind } from './services/print-jobs.ts';
 import type { ReportColumnKey, ReportId, ReportValueKey } from './services/reports.ts';
 import type { VisitEventKind } from './services/visit-events.ts';
 
@@ -643,6 +644,7 @@ export interface AdminTranslation {
 	kioskUnlock: KioskUnlockTranslation;
 	qrPosters: QrPostersTranslation;
 	printStationCard: PrintStationCardTranslation;
+	qrCards: QrCardPrintingTranslation;
 	checklist: ChecklistTranslation;
 	help: HelpTranslation;
 }
@@ -766,6 +768,26 @@ export interface ChecklistTranslation {
 }
 
 /** The Checklist's printing station steps, on the check-in computer at the market. */
+/** Printing QR code cards on the label printer, from the Today screen's printing station. */
+export interface QrCardPrintingTranslation {
+	title: string;
+	help: string;
+	card: string;
+	/** Each card's name, in the picker and in the station's "printed recently" list. */
+	kinds: Record<QrCardKind, string>;
+	language: string;
+	/** Under the language picker while the premarket card is chosen. */
+	premarketInEnglish: string;
+	copies: string;
+	print: string;
+	/** Under the button while the station is offline: why it can't be pressed. */
+	offline: string;
+	sent: string;
+	stationOffline: string;
+	noSession: string;
+	failed: string;
+}
+
 export interface PrintStationCardTranslation {
 	title: string;
 	online: string;
@@ -1956,6 +1978,25 @@ export const adminTranslations = {
 				wrongCode: 'That code didn’t work. Get a new one from the queue screen.',
 				unlockFailed: 'Can’t reach the server. Try again.',
 			},
+		},
+		qrCards: {
+			title: 'QR Code Cards',
+			help: 'Print a QR code on a name tag label, standing upright: a market flyer for guests when the paper ones run out, or the premarket or standby code. Guest cards print in the language you choose.',
+			card: 'Card',
+			kinds: {
+				market_flyer: 'Market Flyer',
+				premarket_code: 'Premarket Code',
+				standby_code: 'Standby Code',
+			},
+			language: 'Language',
+			premarketInEnglish: 'Volunteers read it in English.',
+			copies: 'Copies',
+			print: 'Print Cards',
+			offline: 'Start the printing station to print cards.',
+			sent: 'Cards sent to the printer.',
+			stationOffline: 'The printing station is offline, so the cards weren’t sent.',
+			noSession: 'There’s no session running, so there’s no standby code to print.',
+			failed: 'The cards couldn’t be sent. Try again.',
 		},
 		printStationCard: {
 			title: 'Start the Printing Station',

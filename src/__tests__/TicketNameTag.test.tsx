@@ -89,6 +89,6 @@ describe('TicketNameTag', () => {
 
 		// Assert
 		expect(print).not.toHaveBeenCalled();
-		expect(document.body.querySelector(':scope > .name-tag-print')).toBeNull();
+		expect(document.body.querySelector(':scope > .label-print')).toBeNull();
 	});
 });

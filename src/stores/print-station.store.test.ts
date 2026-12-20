@@ -7,6 +7,7 @@ import { PrintStationStore } from './print-station.store';
 function job(id: string, firstName = 'Maria'): NameTagPrintJob {
 	return {
 		id,
+		kind: 'name_tag',
 		visitId: `visit-${id}`,
 		firstName,
 		lastInitial: 'S',

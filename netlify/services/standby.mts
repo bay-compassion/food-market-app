@@ -4,11 +4,24 @@ import { db } from '../../db/index.mjs';
 import { marketEvents, standbyTickets } from '../../db/schema.mjs';
 import { tracedQuery } from '../lib/sentry.mjs';
 import { issueVisitToken, hashVisitToken } from './guestCredentials.mjs';
+import { getCurrentEvent } from './marketSession.mjs';
 import { StandbyCode } from './standby-code.mjs';
 import { nextStandbyNumber } from './visitQueue.mjs';
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Transaction;
+
+/**
+ * The current session's standby code, for an admin printing it on a poster or a card. It is the
+ * same all session, so it can be printed before the draw: scanning it then says standby isn't open
+ * yet. `null` with no session running, or without `KIOSK_SECRET` to sign one.
+ */
+export async function currentStandbyCode(): Promise<string | null> {
+	const codes = StandbyCode.fromEnvironment();
+	const event = codes ? await getCurrentEvent() : null;
+
+	return codes && event && event.status !== 'ended' ? codes.codeFor(event.id) : null;
+}
 
 /**
  * Whether a session's standby list takes guests scanning in: as soon as the lottery has drawn and

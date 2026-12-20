@@ -6,34 +6,39 @@ vi.mock('../../lib/auth.mjs', () => ({ requirePermission: vi.fn() }));
 const queue = {
 	isStationOnline: vi.fn(),
 	enqueue: vi.fn(),
+	enqueueCards: vi.fn(),
 	pending: vi.fn(),
 	complete: vi.fn(),
 	heartbeat: vi.fn(),
 };
 
 const { testTag } = vi.hoisted(() => ({
-	testTag: { visitId: 'printer-test', firstName: 'Printer Test' },
+	testTag: { kind: 'name_tag', visitId: 'printer-test', firstName: 'Printer Test' },
 }));
 
 vi.mock('../../services/print-queue.mjs', () => ({
 	PrintQueue: {
 		testTag,
-		isTestTag: (tag: { visitId: string }) => tag.visitId === testTag.visitId,
+		isGuestTag: (job: { kind: string; visitId?: string }) =>
+			job.kind === 'name_tag' && job.visitId !== testTag.visitId,
 	},
 	printQueue: () => queue,
 	nameTagFor: vi.fn(),
 }));
 
 vi.mock('../../services/visit-events.mjs', () => ({ recordNameTagEvent: vi.fn() }));
+vi.mock('../../services/standby.mjs', () => ({ currentStandbyCode: vi.fn() }));
 
 import { requirePermission } from '../../lib/auth.mjs';
 import handler from '../../routes/admin/print-jobs.mjs';
 import { nameTagFor } from '../../services/print-queue.mjs';
+import { currentStandbyCode } from '../../services/standby.mjs';
 import { recordNameTagEvent } from '../../services/visit-events.mjs';
 
 const visitId = '6f1c2a4e-3b5d-4c7e-9f80-1a2b3c4d5e6f';
 const jobId = '001791230000000-6f1c2a4e-3b5d-4c7e-9f80-1a2b3c4d5e6f';
 const tag = {
+	kind: 'name_tag' as const,
 	visitId,
 	firstName: 'Maria',
 	lastInitial: 'S',
@@ -57,6 +62,7 @@ afterEach(() => {
 	vi.mocked(requirePermission).mockReset();
 	vi.mocked(nameTagFor).mockReset();
 	vi.mocked(recordNameTagEvent).mockReset();
+	vi.mocked(currentStandbyCode).mockReset();
 	Object.values(queue).forEach((mock) => mock.mockReset());
 });
 
@@ -147,6 +153,109 @@ describe('print jobs handler', () => {
 			reason: 'station_offline',
 		});
 		expect(queue.enqueue).not.toHaveBeenCalled();
+	});
+
+	it('queues every copy of a QR code card in the language asked for', async () => {
+		// Arrange
+		vi.mocked(requirePermission).mockResolvedValueOnce(null);
+		queue.isStationOnline.mockResolvedValueOnce(true);
+
+		// Act
+		const response = await handler(
+			request('POST', '/print-jobs/cards', { kind: 'market_flyer', locale: 'vi', copies: 10 }),
+		);
+
+		// Assert
+		expect(response.status).toBe(202);
+		expect(queue.enqueueCards).toHaveBeenCalledWith(
+			{ kind: 'market_flyer', locale: 'vi', standbyCode: null },
+			10,
+		);
+		expect(requirePermission).toHaveBeenCalledWith(expect.anything(), 'manage:sessions', undefined);
+	});
+
+	it('prints the premarket card in English, whatever language was asked for', async () => {
+		// Arrange
+		vi.mocked(requirePermission).mockResolvedValueOnce(null);
+		queue.isStationOnline.mockResolvedValueOnce(true);
+
+		// Act
+		await handler(
+			request('POST', '/print-jobs/cards', { kind: 'premarket_code', locale: 'es', copies: 1 }),
+		);
+
+		// Assert
+		expect(queue.enqueueCards).toHaveBeenCalledWith(
+			{ kind: 'premarket_code', locale: 'en', standbyCode: null },
+			1,
+		);
+	});
+
+	it('puts the session’s standby code on a standby card', async () => {
+		// Arrange
+		vi.mocked(requirePermission).mockResolvedValueOnce(null);
+		queue.isStationOnline.mockResolvedValueOnce(true);
+		vi.mocked(currentStandbyCode).mockResolvedValueOnce('event-1.signature');
+
+		// Act
+		await handler(
+			request('POST', '/print-jobs/cards', { kind: 'standby_code', locale: 'es', copies: 2 }),
+		);
+
+		// Assert
+		expect(queue.enqueueCards).toHaveBeenCalledWith(
+			{ kind: 'standby_code', locale: 'es', standbyCode: 'event-1.signature' },
+			2,
+		);
+	});
+
+	it('queues no standby card, and says why, with no session running', async () => {
+		// Arrange
+		vi.mocked(requirePermission).mockResolvedValueOnce(null);
+		queue.isStationOnline.mockResolvedValueOnce(true);
+		vi.mocked(currentStandbyCode).mockResolvedValueOnce(null);
+
+		// Act
+		const response = await handler(
+			request('POST', '/print-jobs/cards', { kind: 'standby_code', locale: 'en', copies: 1 }),
+		);
+
+		// Assert
+		await expect(response.json()).resolves.toEqual({ queued: false, reason: 'no_session' });
+		expect(queue.enqueueCards).not.toHaveBeenCalled();
+	});
+
+	it('rejects a request for more cards than one request may print', async () => {
+		// Arrange
+		vi.mocked(requirePermission).mockResolvedValueOnce(null);
+
+		// Act
+		const response = await handler(
+			request('POST', '/print-jobs/cards', { kind: 'market_flyer', locale: 'en', copies: 500 }),
+		);
+
+		// Assert
+		expect(response.status).toBe(400);
+		expect(queue.enqueueCards).not.toHaveBeenCalled();
+	});
+
+	it('records no history for a printed QR code card', async () => {
+		// Arrange
+		vi.mocked(requirePermission).mockResolvedValueOnce(null);
+		queue.complete.mockResolvedValueOnce({
+			kind: 'market_flyer',
+			id: jobId,
+			locale: 'en',
+			standbyCode: null,
+			requestedAt: '2026-11-15T17:00:00.000Z',
+		});
+
+		// Act
+		const response = await handler(request('DELETE', `/print-jobs/${jobId}`));
+
+		// Assert
+		expect(response.status).toBe(204);
+		expect(recordNameTagEvent).not.toHaveBeenCalled();
 	});
 
 	it('marks the station online when it collects its tags', async () => {

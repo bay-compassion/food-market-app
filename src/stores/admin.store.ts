@@ -37,6 +37,7 @@ import { GuestProfileStore } from './guest-profile.store.ts';
 import { HouseholdServiceStore } from './household-service.store';
 import type { MarketSessionStore } from './market-session.store.ts';
 import { NotificationStore } from './notification.store.ts';
+import { QrCardPrintingStore } from './qr-card-printing.store.ts';
 import { SessionDeletionStore } from './session-deletion.store.ts';
 import { SessionParticipantsStore } from './session-participants.store.ts';
 
@@ -99,6 +100,8 @@ export class AdminStore {
 	private readonly notifications: NotificationStore;
 	/** Deleting a finished test session, from the session history's menu. */
 	readonly sessionDeletion: SessionDeletionStore;
+	/** Printing QR code cards at the print station, from the Today screen. */
+	readonly qrCards: QrCardPrintingStore;
 	/** An ended session's guests, and correcting their statuses, from the same menu. */
 	readonly sessionParticipants: SessionParticipantsStore;
 	/** One guest's profile, opened from the guest database. */
@@ -222,6 +225,9 @@ export class AdminStore {
 		this.sessionParticipants = new SessionParticipantsStore(this.api, this.notifications);
 		this.guestProfile = new GuestProfileStore(this.api, this.notifications);
 		this.noteCategories = new GuestNoteCategoriesStore(this.api, this.notifications);
+		this.qrCards = new QrCardPrintingStore(this.api, this.notifications, () =>
+			runInAction(() => (this._printStationOnline = false)),
+		);
 
 		return makeReactive(this, {
 			api: false,
@@ -231,6 +237,7 @@ export class AdminStore {
 			sessionParticipants: false,
 			guestProfile: false,
 			noteCategories: false,
+			qrCards: false,
 			session: false,
 			pendingGuestCommands: false,
 			sessionGuestsRevision: false,
