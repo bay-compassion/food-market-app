@@ -12,16 +12,16 @@ function storeWith(sendQrCards = vi.fn().mockResolvedValue({ queued: true })) {
 	const onStationOffline = vi.fn();
 	const store = new QrCardPrintingStore({ sendQrCards }, notifications, onStationOffline);
 
-	vi.spyOn(notifications, 'success');
-	vi.spyOn(notifications, 'error');
+	const success = vi.spyOn(notifications, 'success');
+	const error = vi.spyOn(notifications, 'error');
 
-	return { store, sendQrCards, notifications, onStationOffline };
+	return { store, sendQrCards, success, error, onStationOffline };
 }
 
 describe('QrCardPrintingStore', () => {
 	it('sends the chosen card, language and copies, and says they went', async () => {
 		// Arrange
-		const { store, sendQrCards, notifications } = storeWith();
+		const { store, sendQrCards, success } = storeWith();
 
 		store.chooseKind('standby_code');
 		store.chooseLocale('zh');
@@ -32,7 +32,7 @@ describe('QrCardPrintingStore', () => {
 
 		// Assert
 		expect(sendQrCards).toHaveBeenCalledWith({ kind: 'standby_code', locale: 'zh', copies: 4 });
-		expect(notifications.success).toHaveBeenCalledWith(t.sent);
+		expect(success).toHaveBeenCalledWith(t.sent);
 		expect(store.isSending).toBe(false);
 	});
 
@@ -68,7 +68,7 @@ describe('QrCardPrintingStore', () => {
 
 	it('marks the station offline when it turns out to be gone', async () => {
 		// Arrange
-		const { store, notifications, onStationOffline } = storeWith(
+		const { store, error, onStationOffline } = storeWith(
 			vi.fn().mockResolvedValue({ queued: false, reason: 'station_offline' }),
 		);
 
@@ -77,12 +77,12 @@ describe('QrCardPrintingStore', () => {
 
 		// Assert
 		expect(onStationOffline).toHaveBeenCalledOnce();
-		expect(notifications.error).toHaveBeenCalledWith(t.stationOffline);
+		expect(error).toHaveBeenCalledWith(t.stationOffline);
 	});
 
 	it('says there is no standby code without a session', async () => {
 		// Arrange
-		const { store, notifications, onStationOffline } = storeWith(
+		const { store, error, onStationOffline } = storeWith(
 			vi.fn().mockResolvedValue({ queued: false, reason: 'no_session' }),
 		);
 
@@ -90,19 +90,19 @@ describe('QrCardPrintingStore', () => {
 		await store.send();
 
 		// Assert
-		expect(notifications.error).toHaveBeenCalledWith(t.noSession);
+		expect(error).toHaveBeenCalledWith(t.noSession);
 		expect(onStationOffline).not.toHaveBeenCalled();
 	});
 
 	it('says the cards could not be sent when the request fails', async () => {
 		// Arrange
-		const { store, notifications } = storeWith(vi.fn().mockRejectedValue(new Error('offline')));
+		const { store, error } = storeWith(vi.fn().mockRejectedValue(new Error('offline')));
 
 		// Act
 		await store.send();
 
 		// Assert
-		expect(notifications.error).toHaveBeenCalledWith(t.failed);
+		expect(error).toHaveBeenCalledWith(t.failed);
 		expect(store.isSending).toBe(false);
 	});
 });
