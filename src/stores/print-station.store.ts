@@ -61,9 +61,12 @@ export class PrintStationStore {
 		});
 	}
 
-	/** The tag or card to print now, or null when nothing is waiting. */
+	/**
+	 * The tag or card to print now, or null when nothing is waiting. A name tag goes ahead of any
+	 * cards: its guest is standing at the desk, and a stack of flyers can wait.
+	 */
 	get current(): PrintJob | null {
-		return this._waiting[0] ?? null;
+		return this._waiting.find(({ kind }) => kind === 'name_tag') ?? this._waiting[0] ?? null;
 	}
 
 	/**

@@ -59,7 +59,7 @@ export function MarketFlyerCard({ card, url }: { card: QrCard; url: string }) {
 			<p className="eyebrow">{t.marketName}</p>
 			<h1>{t.help.introHeading}</h1>
 			<p>{t.help.introBody}</p>
-			<CardQrCode url={url} label={t.qrCodeImageAlt} sizeMm={36} />
+			<CardQrCode url={url} label={t.qrCodeImageAlt} sizeMm={31} />
 			<Schedule>
 				<h2>{t.help.stepsHeading}</h2>
 				<ol>

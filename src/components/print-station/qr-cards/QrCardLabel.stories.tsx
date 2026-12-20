@@ -51,16 +51,30 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** About a millimetre at screen resolution: the station's renderer won't match this one exactly. */
+const slackPx = 4;
+
 /**
- * Fits every card's text inside its label: nothing may spill past its foot. Measured once the web
- * fonts have loaded, as the print station waits for them before it prints.
+ * Fits every card's text inside its label with a little room to spare, since a card clips what
+ * doesn't fit rather than warning. Measured once the web fonts have loaded, as the print station
+ * waits for them before it prints.
  */
 async function expectFits(canvasElement: HTMLElement) {
 	await document.fonts.ready;
 
 	const cards = [...canvasElement.querySelectorAll<HTMLElement>('.qr-card')];
 	const overflowing = cards
-		.filter((card) => card.scrollHeight > card.clientHeight)
+		.filter((card) => {
+			const style = getComputedStyle(card);
+			const children = [...card.children];
+			const content =
+				children.reduce((sum, child) => sum + child.getBoundingClientRect().height, 0) +
+				parseFloat(style.rowGap) * (children.length - 1);
+			const room =
+				card.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+
+			return content > room - slackPx;
+		})
 		.map((card) => card.lang);
 
 	await expect(cards.length).toBeGreaterThan(0);

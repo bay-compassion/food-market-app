@@ -7,8 +7,9 @@ const { widthMm, heightMm } = QrCard.label;
 /**
  * The upright label every QR code card prints on, at its real size in millimetres. In black only:
  * the printer is thermal, so a tint or a brand colour would come out as speckle, and a speckled
- * code may not scan. Wider at the sides than at the ends, because the LabelWriter can't print right
- * up to the edges of the width it feeds.
+ * code may not scan. Wider at the top and bottom than at the sides: those are the ends of the label
+ * as it feeds, which the LabelWriter can't print right up to (the name tag leaves the same room at
+ * its left and right), while its head spans all but a millimetre of the width.
  *
  * A card stacks, top to bottom: the market's name (`.eyebrow`), a heading, the QR code, and
  * whatever text belongs to that card.
@@ -22,7 +23,7 @@ export const PortraitCard = styled.figure`
 	width: ${widthMm}mm;
 	height: ${heightMm}mm;
 	margin: 0;
-	padding: 3.5mm 3.5mm;
+	padding: 5mm 2.5mm;
 	overflow: hidden;
 	color: #000;
 	background: #fff;
