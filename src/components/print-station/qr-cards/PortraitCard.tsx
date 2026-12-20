@@ -60,6 +60,13 @@ export const PortraitCard = styled.figure`
 		line-height: 1.25;
 	}
 
+	address {
+		font-size: 2.9mm;
+		font-style: normal;
+		font-weight: 500;
+		line-height: 1.25;
+	}
+
 	.url {
 		font-size: 2.4mm;
 		overflow-wrap: anywhere;

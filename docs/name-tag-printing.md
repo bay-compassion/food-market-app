@@ -50,10 +50,10 @@ across. Admins and team leaders send them from the Today screen's **Printing Sta
 under **QR Code Cards**: pick a card and a language, and set how many copies, up to 25.
 
 - **Market Flyer** is a pocket version of the paper flyer, for when those run out. It has only what
-  a guest needs: the code to sign up with, the Saturday times, and the reminder to bring the same
-  phone, without the paper flyer's tagline. Its words come from
-  the guest app's _How it works_ page in the chosen language, so it says nothing that page doesn't.
-  That means nothing about standby, which is never advertised in print.
+  a guest needs: the market's name and address, the code to sign up with, the Saturday times, and
+  the reminder to bring the same phone. Apart from the address (`src/services/market-address.ts`),
+  its words come from the guest app's _How it works_ page in the chosen language, so it says
+  nothing that page doesn't. That means nothing about standby, which is never advertised in print.
 - **Premarket Code** is the volunteers' check-in code, the same every week. It prints in English.
 - **Standby Code** is the current session's code, with the day printed on it, since a code works for
   one session only. With no session running there is no code, and nothing prints.
