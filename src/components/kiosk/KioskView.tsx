@@ -11,8 +11,8 @@ import { useRotationTurn } from '../hooks/use-rotation-turn';
 import { useScreenWakeLock } from '../hooks/use-screen-wake-lock';
 import { KioskLanguage, KioskLanguagesProvider, type KioskLanguages } from './kiosk-languages';
 import { KioskBoard } from './KioskBoard';
+import { KioskControls } from './KioskControls';
 import { KioskFrame, KioskMessage } from './KioskFrame';
-import { KioskFullscreenButton } from './KioskFullscreenButton';
 import { KioskLockedScreen } from './KioskLockedScreen';
 import { StandbyCodeScreen } from './StandbyCodeScreen';
 
@@ -43,7 +43,9 @@ const rotation = LanguageRotation.evenly<Locale>(
  *
  * `?screen=standby` turns a display into a standby iPad: once standby opens it shows the session's
  * standby code for guests at the market to scan, and before then says when it will. It unlocks
- * and polls exactly as the room display does. See `docs/standby.md`.
+ * and polls exactly as the room display does. A display that should show the board and the code
+ * together, by the queue desk, turns the code on with the button in the corner instead, and
+ * remembers it. See `docs/standby.md`.
  */
 export const KioskView = observer(function KioskView() {
 	const [searchParams] = useSearchParams();
@@ -79,7 +81,7 @@ export const KioskView = observer(function KioskView() {
 		return (
 			<KioskFrame dir="ltr" lang="en">
 				<KioskLockedScreen store={store} />
-				<KioskFullscreenButton />
+				<KioskControls />
 			</KioskFrame>
 		);
 	}
@@ -104,14 +106,20 @@ export const KioskView = observer(function KioskView() {
 			<KioskMessage message={(copy) => copy.standbyNotOpen} />
 		);
 	} else {
-		content = <KioskBoard board={board} reconnecting={store.isReconnecting} />;
+		content = (
+			<KioskBoard
+				board={board}
+				reconnecting={store.isReconnecting}
+				showStandbyCode={store.showsStandbyCode}
+			/>
+		);
 	}
 
 	return (
 		<KioskLanguagesProvider value={languagesShown}>
 			<KioskFrame dir="ltr" lang="en">
 				{content}
-				<KioskFullscreenButton />
+				<KioskControls store={isStandbyScreen ? undefined : store} />
 			</KioskFrame>
 		</KioskLanguagesProvider>
 	);

@@ -1,9 +1,10 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Link } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** The permissions the signed-in worker's token carries. */
-const tokenPermissions = { current: ['manage:sessions'] as string[] };
+const tokenPermissions = { current: ['run:queue'] as string[] };
 
 // Pretend Auth0 is configured, as in `App.test.tsx`, so the route's gate consults the client below.
 vi.mock('../auth', async (importOriginal) => ({
@@ -43,7 +44,7 @@ describe('PremarketPosterRoute', () => {
 	beforeEach(() => {
 		authClient.isAuthenticated = false;
 		authClient.loginWithRedirect.mockReset();
-		tokenPermissions.current = ['manage:sessions'];
+		tokenPermissions.current = ['run:queue'];
 	});
 
 	it('sends a signed-out visitor to sign in without showing the code', () => {
@@ -58,7 +59,7 @@ describe('PremarketPosterRoute', () => {
 		expect(container.querySelector('.qr-code')).toBeNull();
 	});
 
-	it('shows a signed-in admin the premarket code and its address', async () => {
+	it('shows a signed-in worker the premarket code and its address', async () => {
 		// Arrange
 		authClient.isAuthenticated = true;
 
@@ -86,10 +87,35 @@ describe('PremarketPosterRoute', () => {
 		expect(currentPath()).toBe('/admin/current-session');
 	});
 
-	it('tells a worker who isn’t an admin that only admins can print it', async () => {
+	it('goes back to the queue when opened from its menu', async () => {
 		// Arrange
 		authClient.isAuthenticated = true;
-		tokenPermissions.current = ['run:queue'];
+		const user = userEvent.setup();
+		const { currentPath } = renderWithApp(
+			<Link to={premarketPosterPath} state={{ posterOrigin: '/queue' }}>
+				open
+			</Link>,
+			{
+				route: '/queue',
+				routes: [{ path: premarketPosterPath, element: <PremarketPosterRoute /> }],
+			},
+		);
+
+		await user.click(screen.getByRole('link', { name: 'open' }));
+
+		// Act
+		await user.click(
+			await screen.findByRole('button', { name: adminTranslations.en.qrPosters.backToQueue }),
+		);
+
+		// Assert
+		expect(currentPath()).toBe('/queue');
+	});
+
+	it('tells an account that doesn’t run the queue that it can’t open it', async () => {
+		// Arrange
+		authClient.isAuthenticated = true;
+		tokenPermissions.current = ['print:name-tags'];
 
 		// Act
 		const { container } = renderPoster();

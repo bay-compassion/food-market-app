@@ -21,7 +21,7 @@ const Message = styled.p`
 
 /**
  * Reads the signed-in worker's permissions, as the dashboard does, and shows `children` only to
- * one who may print the market's posters.
+ * one who may open the market's posters.
  */
 const PosterPermissionGate = observer(function PosterPermissionGate({
 	children,
@@ -63,10 +63,11 @@ const PosterPermissionGate = observer(function PosterPermissionGate({
 });
 
 /**
- * In front of a printable QR code poster under `/admin`: sign in, then admins only. Its own module
+ * In front of a printable QR code poster under `/admin`: sign in, then only workers who
+ * run the queue. Its own module
  * so a poster route loads the Auth0 redirect only when a worker opens it.
  */
-export function AdminPosterGate({ children }: { children: ReactNode }) {
+export function PosterGate({ children }: { children: ReactNode }) {
 	return (
 		<RequireAuth>
 			<AdminAuthGate>

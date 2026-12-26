@@ -90,7 +90,7 @@ describe('standby code handler', () => {
 		return new Request('https://example.com/api/admin/standby-code');
 	}
 
-	it('gives an admin the current session’s standby code, which the code reads back', async () => {
+	it('gives a worker the current session’s standby code, which the code reads back', async () => {
 		// Arrange
 		currentEvent('lottery_pending');
 

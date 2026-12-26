@@ -45,8 +45,8 @@ const Form = styled.form`
 
 /**
  * Prints QR code cards on the label printer, standing upright: a market flyer for guests when the
- * paper ones run out, the premarket's code, or the session's standby code. For the workers who
- * print the posters, since the standby code is theirs to hand out; disabled, saying why, while the
+ * paper ones run out, the premarket's code, or the session's standby code. For admins
+ * and team leaders, though anyone running the queue can open the codes on a screen; disabled, saying why, while the
  * station is offline. Native selects, so a phone shows its own picker.
  */
 export const PrintQrCards = observer(function PrintQrCards() {

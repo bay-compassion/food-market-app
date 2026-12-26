@@ -290,7 +290,7 @@ describe('endpoint permissions', () => {
 			'reading the standby code for its poster',
 			kioskHandler,
 			json('https://x/api/admin/standby-code', 'GET'),
-			'manage:sessions',
+			'run:queue',
 		],
 		[
 			'adding a staff note',

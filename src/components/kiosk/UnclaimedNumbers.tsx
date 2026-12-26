@@ -68,11 +68,48 @@ const Panel = styled.section`
 		font-size: clamp(1.25rem, 4.5vmin, 3.5rem);
 		font-weight: 600;
 	}
+
+	/* Sharing the column with the standby code: read from the queue desk, not across the room, so
+	   smaller tiles keep the latest numbers on screen instead of folding them all away. */
+	&[data-compact] {
+		gap: 2vmin;
+		padding: 2.5vmin;
+
+		h2 {
+			font-size: clamp(1.25rem, 3.6vmin, 3rem);
+		}
+
+		ul {
+			gap: 1.5vmin;
+		}
+
+		li {
+			padding: 0.75vmin 1.75vmin;
+			font-size: clamp(1.75rem, 6.5vmin, 5.5rem);
+		}
+
+		li[data-more] {
+			border-width: 0.35vmin;
+			font-size: clamp(1rem, 2.8vmin, 2.5rem);
+		}
+
+		/* Wide and short: the heading goes beside the numbers. */
+		@media (orientation: portrait) {
+			flex-direction: row;
+			gap: 3vmin;
+
+			h2 {
+				flex: 0 0 28vmin;
+			}
+		}
+	}
 `;
 
 export type UnclaimedNumbersProps = {
 	/** Most recently called first, so the ones that drop off are the oldest. */
 	numbers: QueueNumber[];
+	/** Draws everything smaller, to share the column with the standby code. */
+	compact?: boolean;
 };
 
 /**
@@ -85,7 +122,7 @@ export type UnclaimedNumbersProps = {
  * room never sees an overflowing frame. A new list or a resized panel starts over from showing all;
  * a new language remounts this (the board keys it on the locale), since every tile can change size.
  */
-export function UnclaimedNumbers({ numbers }: UnclaimedNumbersProps) {
+export function UnclaimedNumbers({ numbers, compact = false }: UnclaimedNumbersProps) {
 	const { secondary } = useKioskLanguages();
 	const native = secondary?.numerals.hasNativeDigits ? secondary : null;
 	const listRef = useRef<HTMLUListElement>(null);
@@ -132,7 +169,7 @@ export function UnclaimedNumbers({ numbers }: UnclaimedNumbersProps) {
 	}, []);
 
 	return (
-		<Panel aria-labelledby="kiosk-still-waiting">
+		<Panel aria-labelledby="kiosk-still-waiting" data-compact={compact ? true : undefined}>
 			<h2 id="kiosk-still-waiting">
 				<Bilingual text={(copy) => copy.stillWaitingFor} />
 			</h2>

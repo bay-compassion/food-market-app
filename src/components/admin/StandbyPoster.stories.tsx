@@ -37,7 +37,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * What an admin prints for the market on a session's day: that session's standby code, in the
+ * What a worker shows or prints for the market on a session's day: that session's standby code, in the
  * viewer's language, since guests read it.
  */
 export const Poster: Story = {
@@ -50,7 +50,7 @@ export const Poster: Story = {
 	},
 };
 
-/** No session running: each session has its own code, so there's nothing to print yet. */
+/** No session running: each session has its own code, so there's nothing to show yet. */
 export const NoSession: Story = {
 	args: { code: null },
 	play: async ({ canvas }) => {

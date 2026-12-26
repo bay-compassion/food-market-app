@@ -1,8 +1,7 @@
-import { useNavigate } from 'react-router';
-
 import { adminTranslations } from '../../adminLocales';
 import { premarketUrl } from '../../services/premarket';
 import { QrPoster } from '../QrPoster';
+import { usePosterReturn } from './use-poster-return';
 
 /**
  * The premarket's printable poster: the code volunteers scan to check in, laid out like the guest
@@ -10,7 +9,7 @@ import { QrPoster } from '../QrPoster';
  */
 export function PremarketPoster() {
 	const t = adminTranslations.en.today;
-	const navigate = useNavigate();
+	const back = usePosterReturn(t.backToToday);
 
 	return (
 		<QrPoster
@@ -18,8 +17,8 @@ export function PremarketPoster() {
 			title={t.premarketPosterTitle}
 			description={t.premarketPosterDescription}
 			imageAlt={t.premarketCode}
-			backLabel={t.backToToday}
-			onBack={() => void navigate('/admin/current-session')}
+			backLabel={back.label}
+			onBack={back.goBack}
 			printLabel={t.print}
 		/>
 	);

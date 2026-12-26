@@ -6,6 +6,7 @@ import { boardColumns } from './board-columns';
 import { Bilingual, useKioskLanguages } from './kiosk-languages';
 import { KioskHeader } from './KioskHeader';
 import { LanguageIndicator } from './LanguageIndicator';
+import { StandbyCodePanel } from './StandbyCodePanel';
 import { UnclaimedNumbers } from './UnclaimedNumbers';
 
 const announce = keyframes`
@@ -26,7 +27,32 @@ const Layout = styled.div`
 	@media (orientation: portrait) {
 		grid-template-columns: 1fr;
 		grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+
+		/* The code needs room under the numbers already called, so the one being called gives some up. */
+		&[data-standby] {
+			grid-template-rows: minmax(0, 3fr) minmax(0, 4fr);
+
+			strong > span:first-of-type {
+				font-size: clamp(6rem, 32vmin, 26rem);
+			}
+
+			strong[data-native] > span:first-of-type {
+				font-size: clamp(5rem, 23vmin, 20rem);
+			}
+
+			strong > span + span {
+				font-size: clamp(3rem, 13vmin, 12rem);
+			}
+		}
 	}
+`;
+
+/* The numbers keep a bounded height, since they measure how many of themselves fit. */
+const Side = styled.div`
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	gap: 3vmin;
+	min-height: 0;
 `;
 
 const NowCalling = styled.section`
@@ -96,6 +122,8 @@ export type KioskBoardProps = {
 	board: QueueBoard;
 	/** The latest read failed; the board on screen is the last one that succeeded. */
 	reconnecting: boolean;
+	/** Puts the standby code, once standby opens, under the numbers called earlier. */
+	showStandbyCode?: boolean;
 };
 
 /**
@@ -107,10 +135,19 @@ export type KioskBoardProps = {
  * guest look up. While the rotating language is Arabic or Farsi it is also written in that
  * language's own digits, since guests read one set or the other but not always both.
  */
-export function KioskBoard({ board, reconnecting }: KioskBoardProps) {
+export function KioskBoard({ board, reconnecting, showStandbyCode = false }: KioskBoardProps) {
 	const { secondary } = useKioskLanguages();
 	const native = secondary?.numerals.hasNativeDigits ? secondary : null;
 	const { nowCalling, stillWaitingFor } = board;
+	const standbyCode = showStandbyCode ? board.standbyCode : null;
+	// A new language can change every tile's size, so start the fitting over.
+	const unclaimed = (
+		<UnclaimedNumbers
+			key={secondary?.locale ?? 'en'}
+			numbers={stillWaitingFor}
+			compact={standbyCode !== null}
+		/>
+	);
 
 	return (
 		<>
@@ -130,7 +167,7 @@ export function KioskBoard({ board, reconnecting }: KioskBoardProps) {
 					/>
 				}
 			/>
-			<Layout>
+			<Layout data-standby={standbyCode ? true : undefined}>
 				<NowCalling aria-live="polite">
 					<h1>
 						<Bilingual text={(copy) => copy.nowCalling} />
@@ -150,8 +187,14 @@ export function KioskBoard({ board, reconnecting }: KioskBoardProps) {
 						</strong>
 					)}
 				</NowCalling>
-				{/* A new language can change every tile's size, so start the fitting over. */}
-				<UnclaimedNumbers key={secondary?.locale ?? 'en'} numbers={stillWaitingFor} />
+				{standbyCode ? (
+					<Side>
+						{unclaimed}
+						<StandbyCodePanel code={standbyCode} />
+					</Side>
+				) : (
+					unclaimed
+				)}
 			</Layout>
 			<Footer>
 				<LanguageIndicator />

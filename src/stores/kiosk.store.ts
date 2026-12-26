@@ -17,6 +17,9 @@ export type KioskStoreOptions = {
 /** Where an unlocked display keeps its token. The display's own, never shared with the guest app. */
 export const kioskTokenStorageKey = 'bay-compassion-kiosk-token';
 
+/** Whether this display shows the standby code beside the board. Each display chooses for itself. */
+export const kioskStandbyStorageKey = 'bay-compassion-kiosk-standby-code';
+
 const defaultPollIntervalMs = 5_000;
 /**
  * Longer than the few idle minutes after which the database suspends, so a display left on
@@ -38,6 +41,7 @@ export class KioskStore {
 	private _connectionLost = false;
 	private _isUnlocking = false;
 	private _unlockFailure: KioskUnlockFailure | null = null;
+	private _showsStandbyCode: boolean;
 	private readonly api: KioskStoreOptions['api'];
 	private readonly storage: NonNullable<KioskStoreOptions['storage']>;
 	private readonly pollIntervalMs: number;
@@ -73,12 +77,21 @@ export class KioskStore {
 		return this._unlockFailure;
 	}
 
+	/**
+	 * Whether the board carries the standby code, under the numbers already called. Off until a worker
+	 * turns it on: it is for an iPad by the queue desk, not the TV in the waiting area.
+	 */
+	get showsStandbyCode(): boolean {
+		return this._showsStandbyCode;
+	}
+
 	constructor(options: KioskStoreOptions) {
 		this.api = options.api;
 		this.storage = options.storage ?? window.localStorage;
 		this.pollIntervalMs = options.pollIntervalMs ?? defaultPollIntervalMs;
 		this.idlePollIntervalMs = options.idlePollIntervalMs ?? defaultIdlePollIntervalMs;
 		this._token = this.storage.getItem(kioskTokenStorageKey);
+		this._showsStandbyCode = this.storage.getItem(kioskStandbyStorageKey) === 'true';
 		this.poller = new PageVisibilityPoller(
 			() => void this.refresh(),
 			this.pollIntervalMs,
@@ -93,6 +106,17 @@ export class KioskStore {
 			poller: false,
 			request: false,
 		});
+	}
+
+	/** Kept across reloads, and across a relock: where the display stands hasn't changed. */
+	toggleStandbyCode(): void {
+		this._showsStandbyCode = !this._showsStandbyCode;
+
+		if (this._showsStandbyCode) {
+			this.storage.setItem(kioskStandbyStorageKey, 'true');
+		} else {
+			this.storage.removeItem(kioskStandbyStorageKey);
+		}
 	}
 
 	/** Starts polling, if there is a token to poll with; `unlock` starts it otherwise. */

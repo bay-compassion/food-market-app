@@ -827,17 +827,19 @@ export interface PrintStationCardTranslation {
 
 /** The QR code posters admins print, and the app bar's submenu that opens them. */
 export interface QrPostersTranslation {
-	/** The app bar item holding the posters, shown to admins in place of the single QR code item. */
+	/** The app bar item holding the posters, shown to workers in place of the single QR code item. */
 	menu: string;
 	market: string;
 	premarket: string;
 	standby: string;
 	loading: string;
 	notPermitted: string;
-	/** On the standby poster when no session is running, so there is no code to print. */
+	/** On the standby poster when no session is running, so there is no code to show. */
 	noSession: string;
 	failed: string;
 	backToDashboard: string;
+	/** The way back for a poster opened from the queue's menu. */
+	backToQueue: string;
 }
 
 /** The code a worker reads off their phone to unlock a room display at `/kiosk`. */
@@ -856,6 +858,8 @@ export interface KioskUnlockTranslation {
 	newCode: string;
 	done: string;
 	failed: string;
+	/** The room display's own button, for whoever sets it up, that adds the standby QR code. */
+	standbyToggle: string;
 	/** The locked room display itself: a gate in front of the board, so English only. */
 	display: {
 		locked: string;
@@ -1964,11 +1968,13 @@ export const adminTranslations = {
 			premarket: 'Premarket QR Code',
 			standby: 'Standby QR Code',
 			loading: 'Loading…',
-			notPermitted: 'Only admins can print the market’s QR code posters.',
+			notPermitted:
+				'This account can’t open the market’s QR codes. Ask an admin to give it the worker role.',
 			noSession:
-				'There’s no session right now, so there’s no standby code to print. Each session has its own.',
+				'There’s no session right now, so there’s no standby code to show. Each session has its own.',
 			failed: 'The standby code couldn’t be loaded. Try again.',
 			backToDashboard: 'Back to the Dashboard',
+			backToQueue: 'Back to the Queue',
 		},
 		kioskUnlock: {
 			open: 'Unlock a room display',
@@ -1980,6 +1986,7 @@ export const adminTranslations = {
 			newCode: 'Get a new code',
 			done: 'Done',
 			failed: 'Couldn’t get a code for the room display. Try again.',
+			standbyToggle: 'Show Standby QR Code',
 			display: {
 				locked: 'This display is locked. A staff member needs to unlock it.',
 				codeLabel: 'Unlock code',
