@@ -17,6 +17,7 @@ import { AdminDashboard } from '../components/AdminDashboard';
 import { ConfirmationDrawer } from '../components/ui/ConfirmationDrawer';
 import type { AdminView } from '../services/admin-views';
 import { SessionStatusEnum } from '../services/sessionStateMachine';
+import { AdminStore } from '../stores/admin.store';
 import { RootStoreProvider } from '../stores/react/store-context';
 import { RootStore } from '../stores/root.store';
 import { answerConfirmation } from './render-with-app';
@@ -255,6 +256,36 @@ describe('admin navigation by permission', () => {
 		renderDashboard(['manage:demo-data']);
 
 		expect(await navigationLabels()).toEqual([t.devMode]);
+	});
+
+	it('offers the NFC tag writer with manage:demo-data, even where demo data is turned off', async () => {
+		// Arrange
+		const user = userEvent.setup();
+		const isDemoDataEnabled = vi
+			.spyOn(AdminStore.prototype, 'isDemoDataEnabled')
+			.mockResolvedValue(false);
+
+		// Act
+		const screen = renderDashboard(['manage:demo-data']);
+
+		await user.click(await screen.findByRole('button', { name: t.devMode }));
+
+		// Assert
+		expect(await screen.findByText(t.devModeDisabled)).toBeTruthy();
+		expect(screen.getByRole('heading', { name: t.nfcTag.title })).toBeTruthy();
+		isDemoDataEnabled.mockRestore();
+	});
+
+	it('keeps the NFC tag writer from an administrator who opens Dev Mode by its address', async () => {
+		// Act
+		const screen = renderDashboard(['run:queue', 'manage:sessions', 'manage:workers'], {
+			view: 'dev-mode',
+		});
+
+		await navigationLabels();
+
+		// Assert
+		expect(screen.queryByRole('heading', { name: t.nfcTag.title })).toBeNull();
 	});
 });
 

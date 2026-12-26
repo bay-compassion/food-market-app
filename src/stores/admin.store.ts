@@ -36,6 +36,7 @@ import { GuestNotesStore } from './guest-notes.store.ts';
 import { GuestProfileStore } from './guest-profile.store.ts';
 import { HouseholdServiceStore } from './household-service.store';
 import type { MarketSessionStore } from './market-session.store.ts';
+import { NfcTagStore, type NfcTagWriter } from './nfc-tag.store.ts';
 import { NotificationStore } from './notification.store.ts';
 import { QrCardPrintingStore } from './qr-card-printing.store.ts';
 import { SessionDeletionStore } from './session-deletion.store.ts';
@@ -56,6 +57,8 @@ export type AdminStoreOptions = {
 	readPermissions?: () => Promise<Permission[]>;
 	/** Where each outcome is raised as a toast. `RootStore` passes the app's own. */
 	notifications?: NotificationStore;
+	/** Writes NFC tags, or `null` for a browser that can't. Defaults to the browser's own. */
+	nfcTagWriter?: NfcTagWriter | null;
 };
 
 /**
@@ -102,6 +105,8 @@ export class AdminStore {
 	readonly sessionDeletion: SessionDeletionStore;
 	/** Printing QR code cards at the print station, from the Today screen. */
 	readonly qrCards: QrCardPrintingStore;
+	/** Writing a link to an NFC tag, from the Dev Mode screen. */
+	readonly nfcTag: NfcTagStore;
 	/** An ended session's guests, and correcting their statuses, from the same menu. */
 	readonly sessionParticipants: SessionParticipantsStore;
 	/** One guest's profile, opened from the guest database. */
@@ -229,6 +234,8 @@ export class AdminStore {
 			runInAction(() => (this._printStationOnline = false)),
 		);
 
+		this.nfcTag = new NfcTagStore(this.notifications, options.nfcTagWriter);
+
 		return makeReactive(this, {
 			api: false,
 			readPermissions: false,
@@ -238,6 +245,7 @@ export class AdminStore {
 			guestProfile: false,
 			noteCategories: false,
 			qrCards: false,
+			nfcTag: false,
 			session: false,
 			pendingGuestCommands: false,
 			sessionGuestsRevision: false,

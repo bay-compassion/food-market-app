@@ -45,7 +45,9 @@ export const permissions = [
 	/**
 	 * Replace the current session with fake data staged at a chosen lifecycle point, for demos and
 	 * screenshots. Meant for its own role, granted to nobody by default — see `docs/roles.md`. Even
-	 * granted, it does nothing unless the deploy also sets `ENABLE_DEMO_DATA_TOOLS`.
+	 * granted, it loads nothing unless the deploy also sets `ENABLE_DEMO_DATA_TOOLS`. It also opens the
+	 * Dev Mode screen's NFC tag writer, which works on every deploy: it only touches a tag held
+	 * against the phone, so no endpoint is behind it.
 	 */
 	'manage:demo-data',
 	/**
