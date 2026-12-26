@@ -34,6 +34,11 @@ white, self-adhesive):
 - It connects over **USB only**: no Wi-Fi, AirPrint, or Mopria. A phone can't print to it, so tags
   always go through the print station below. While no station is online, **Print name tag** is
   disabled and says so.
+- While a station is online, a called guest's ticket prints the tag as part of serving them: **Print,
+  serve, and call next**, or **Print and mark served** when nobody is to be called. The arrow beside
+  it serves without printing. If the tag can't be sent, the guest isn't served and the ticket stays
+  open. Once the tag has been sent from that phone, or with no station online, the ticket goes back
+  to the plain **Serve and call next** and **Mark served**.
 - It's a thermal printer: no ink or toner, just labels. It prints at most 56 mm (2.2 in) across, so
   the 30857's 57 mm (2¼ in) side is the one that goes through the printer, and the text runs along
   the 4 in length.

@@ -7,6 +7,7 @@ import type { VisitCommand } from '../../services/visitStateMachine';
 import { useConfirmVisitCommand } from '../admin/use-confirm-visit-command';
 import { useShowGuestClaim } from '../admin/use-show-guest-claim';
 import { primaryVisitCommands, visitCommandLabels } from '../admin/VisitCommandButtons';
+import { PrintAndServeButton } from './PrintAndServeButton';
 import { useQueueDesk } from './queue-desk-context';
 import { ReturnToQueueButton } from './ReturnToQueueButton';
 import { TicketActionBar } from './TicketActionBar';
@@ -16,6 +17,8 @@ import { TicketActionBar } from './TicketActionBar';
  * the likely next one is filled. For the guest called most recently, with someone still in line,
  * that is serving them and calling the next guest in one tap, which opens the next ticket in this
  * one's place; a late arrival called earlier is only marked served, so the line does not advance.
+ * While the print station is online, serving also prints the guest's name tag unless it already has
+ * been, and the ways to serve share one split button.
  * Any other command closes the ticket — the volunteer's next tap is the next guest, not this one.
  * A manager also gets the code that puts this guest on a phone, which leaves the ticket open.
  */
@@ -24,15 +27,16 @@ export const TicketActions = observer(function TicketActions({ guest }: { guest:
 	const desk = useQueueDesk();
 	const labels = visitCommandLabels(guest.track);
 	const showGuestClaim = useShowGuestClaim();
-	const offersServeAndCallNext = desk.canServeAndCallNext(guest);
+	const available = new VisitCommands(guest).offered;
+	const printsOnServe = available.includes('serve') && desk.printsOnServe(guest);
+	const offersServeAndCallNext = !printsOnServe && desk.canServeAndCallNext(guest);
 	// The combined step takes the filled style when it is offered; there is only ever one.
 	const isPrimary = (command: VisitCommand) =>
 		!offersServeAndCallNext && primaryVisitCommands.includes(command);
 	const confirmCommand = useConfirmVisitCommand();
-	const available = new VisitCommands(guest).offered;
 	// Returning to the queue asks where, so it gets a control of its own after the rest.
 	const commands = available
-		.filter((command) => command !== 'return_to_queue')
+		.filter((command) => command !== 'return_to_queue' && !(printsOnServe && command === 'serve'))
 		.sort(
 			(first, second) =>
 				Number(primaryVisitCommands.includes(second)) -
@@ -41,6 +45,7 @@ export const TicketActions = observer(function TicketActions({ guest }: { guest:
 
 	return (
 		<TicketActionBar className="ticket-actions">
+			{printsOnServe ? <PrintAndServeButton guest={guest} /> : null}
 			{offersServeAndCallNext ? (
 				<button
 					type="button"

@@ -439,6 +439,126 @@ describe('QueueDeskStore', () => {
 		expect(notifications.pending.at(-1)).toMatchObject({ severity: 'error' });
 	});
 
+	/** A called guest with someone waiting behind them, their ticket open, and a station online. */
+	async function deskReadyToPrint() {
+		const serving = guestWith({ status: 'called', calledAt: '2026-08-08T18:05:00Z' });
+		const waiting = guestWith({ id: 'visit-2', queuePosition: 2 });
+		const setup = deskWith({ guests: [serving, waiting], called: ['visit-2'] });
+
+		setup.admin.isPrintStationOnline.mockResolvedValue(true);
+		await setup.desk.refresh();
+		setup.desk.select(serving);
+
+		return { ...setup, serving, waiting };
+	}
+
+	it('prints the tag before serving and calling the next guest', async () => {
+		// Arrange
+		const { desk, admin, serving } = await deskReadyToPrint();
+
+		// Act
+		await desk.printAndServe(serving, { callNext: true });
+
+		// Assert
+		expect(admin.sendNameTag).toHaveBeenCalledWith('visit-1');
+		expect(admin.sendNameTag.mock.invocationCallOrder[0]).toBeLessThan(
+			admin.serveAndCallNext.mock.invocationCallOrder[0]!,
+		);
+		expect(desk.selected?.id).toBe('visit-2');
+	});
+
+	it('prints and serves without calling anyone, closing the ticket', async () => {
+		// Arrange
+		const { desk, admin, serving } = await deskReadyToPrint();
+
+		// Act
+		await desk.printAndServe(serving);
+
+		// Assert
+		expect(admin.runGuestCommand).toHaveBeenCalledWith(serving, 'serve', undefined);
+		expect(admin.serveAndCallNext).not.toHaveBeenCalled();
+		expect(desk.selected).toBeNull();
+	});
+
+	it.each([
+		['the station is offline', () => Promise.resolve({ queued: false })],
+		['the request fails', () => Promise.reject(new Error('offline'))],
+	])('serves nobody and keeps the ticket open when %s', async (_, send) => {
+		// Arrange
+		const { desk, admin, serving } = await deskReadyToPrint();
+
+		admin.sendNameTag.mockImplementationOnce(send);
+
+		// Act
+		await desk.printAndServe(serving, { callNext: true });
+
+		// Assert
+		expect(admin.serveAndCallNext).not.toHaveBeenCalled();
+		expect(admin.runGuestCommand).not.toHaveBeenCalled();
+		expect(desk.selected?.id).toBe('visit-1');
+	});
+
+	it('serves the guest as a poll left them, not as they were when the tag was sent', async () => {
+		// Arrange
+		const { desk, admin, serving, waiting } = await deskReadyToPrint();
+		const reread = { ...serving };
+
+		// Act
+		const printing = desk.printAndServe(serving, { callNext: true });
+
+		admin.sessionGuests = [reread, waiting];
+		await printing;
+
+		// Assert
+		expect(admin.serveAndCallNext.mock.calls[0]![0]).toBe(reread);
+	});
+
+	it('leaves a guest alone whom another volunteer served while the tag was sent', async () => {
+		// Arrange
+		const { desk, admin, serving, waiting } = await deskReadyToPrint();
+
+		// Act
+		const printing = desk.printAndServe(serving, { callNext: true });
+
+		admin.sessionGuests = [{ ...serving, status: 'served' }, waiting];
+		await printing;
+
+		// Assert
+		expect(admin.serveAndCallNext).not.toHaveBeenCalled();
+		expect(admin.runGuestCommand).not.toHaveBeenCalled();
+	});
+
+	it('serves without calling another guest when the line moved while the tag was sent', async () => {
+		// Arrange
+		const { desk, admin, serving, waiting } = await deskReadyToPrint();
+		const called: AdminGuest = { ...waiting, status: 'called', calledAt: '2026-08-08T18:06:00Z' };
+
+		// Act
+		const printing = desk.printAndServe(serving, { callNext: true });
+
+		admin.sessionGuests = [serving, called, guestWith({ id: 'visit-3', queuePosition: 3 })];
+		await printing;
+
+		// Assert
+		expect(admin.serveAndCallNext).not.toHaveBeenCalled();
+		expect(admin.runGuestCommand).toHaveBeenCalledWith(serving, 'serve', undefined);
+	});
+
+	it('prints on serving only with a station online and the tag not yet sent', async () => {
+		// Arrange
+		const offline = deskWith();
+		const { desk, serving } = await deskReadyToPrint();
+		const beforeSending = desk.printsOnServe(serving);
+
+		// Act
+		await desk.sendNameTag(serving);
+
+		// Assert
+		expect(offline.desk.printsOnServe(serving)).toBe(false);
+		expect(beforeSending).toBe(true);
+		expect(desk.printsOnServe(serving)).toBe(false);
+	});
+
 	it('saves a guest’s details against the guest, not the visit', async () => {
 		// Arrange
 		const { desk, admin, notifications } = deskWith();
