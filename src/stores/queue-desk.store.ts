@@ -66,6 +66,8 @@ export class QueueDeskStore implements TicketList {
 	private _printStationOnline = false;
 	/** The visit whose name tag is on its way to the print station, so a second tap waits. */
 	private _sendingTagFor: string | null = null;
+	/** The visits whose name tag this screen has sent, so serving one doesn't print it again. */
+	private readonly _sentTags = new Set<string>();
 	/** The guest whose pronunciation and notes are being saved, so a second tap waits. */
 	private _savingDetailsFor: string | null = null;
 	private _searchQuery = '';
@@ -368,8 +370,9 @@ export class QueueDeskStore implements TicketList {
 	/**
 	 * Sends a guest's name tag to the print station. If the station went quiet since the last check,
 	 * nothing is queued; the volunteer is told, and the print button is disabled until it's back.
+	 * Resolves to whether the tag was queued.
 	 */
-	async sendNameTag(guest: QueueGuest): Promise<void> {
+	async sendNameTag(guest: QueueGuest): Promise<boolean> {
 		this._sendingTagFor = guest.id;
 
 		try {
@@ -377,14 +380,19 @@ export class QueueDeskStore implements TicketList {
 
 			runInAction(() => {
 				if (result.queued) {
+					this._sentTags.add(guest.id);
 					this.notifications.success(adminTranslations.en.queueDesk.printSent);
 				} else {
 					this._printStationOnline = false;
 					this.notifications.error(adminTranslations.en.queueDesk.printStationOffline);
 				}
 			});
+
+			return result.queued;
 		} catch {
 			runInAction(() => this.notifications.error(adminTranslations.en.queueDesk.printFailed));
+
+			return false;
 		} finally {
 			runInAction(() => (this._sendingTagFor = null));
 		}
@@ -473,6 +481,47 @@ export class QueueDeskStore implements TicketList {
 				this._selectedVisitId = null;
 			}
 		});
+	}
+
+	/**
+	 * Whether serving this guest should print their name tag on the way: a station is online to
+	 * print it, and this screen hasn't already sent it. The print button still reprints one.
+	 */
+	printsOnServe(guest: QueueGuest): boolean {
+		return this._printStationOnline && !this._sentTags.has(guest.id);
+	}
+
+	/**
+	 * Prints the guest's name tag, then serves them and, with `callNext`, calls the next in line. A
+	 * tag that couldn't be sent stops there, with the ticket still open, so the volunteer knows whose
+	 * tag is missing.
+	 *
+	 * The line can move while the tag is on its way, so the guest is looked up again afterwards: one
+	 * no longer called is left as they are, and if someone else has been called since, this one is
+	 * served without calling another.
+	 */
+	async printAndServe(guest: QueueGuest, { callNext = false } = {}): Promise<void> {
+		if (!(await this.sendNameTag(guest))) {
+			return;
+		}
+
+		const current = this.guests.find(({ id }) => id === guest.id);
+
+		if (current?.status !== 'called') {
+			return;
+		}
+
+		if (callNext && !this.isCalling && this.canServeAndCallNext(current)) {
+			await this.serveAndCallNext(current);
+
+			return;
+		}
+
+		if (this._selectedVisitId === current.id) {
+			this.dismiss();
+		}
+
+		await this.run(current, 'serve');
 	}
 
 	/**

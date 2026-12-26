@@ -916,6 +916,12 @@ export interface QueueDeskTranslation {
 	noMatches: string;
 	/** Serves the open ticket's guest and calls the next one, in one tap. */
 	serveAndCallNext: string;
+	/** The same, after printing the guest's name tag. */
+	printServeAndCallNext: string;
+	/** Prints the guest's name tag and marks them served, calling nobody. */
+	printAndServe: string;
+	/** Names the arrow beside either of those that opens the other ways to serve. */
+	serveOptions: string;
 	/** The default way back into the line: behind everyone waiting. */
 	returnToBack: string;
 	returnToFront: string;
@@ -1827,6 +1833,9 @@ export const adminTranslations = {
 			clearSearch: 'Clear Search',
 			noMatches: 'No tickets match.',
 			serveAndCallNext: 'Serve and call next',
+			printServeAndCallNext: 'Print, serve, and call next',
+			printAndServe: 'Print and mark served',
+			serveOptions: 'Other ways to serve',
 			returnToBack: 'Return to back of line',
 			returnToFront: 'Return to front of line',
 			returnOptions: 'Other places in line',

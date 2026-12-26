@@ -23,16 +23,18 @@ type QueueLineArgs = {
 	openVisitId: string | null;
 	/** How long each request takes to answer, for what the screen does while one is on its way. */
 	latencyMs?: number;
+	/** Whether a print station is there to take name tags. */
+	printStationOnline?: boolean;
 };
 
 /** The seeded store, and a desk over it with `openVisitId`'s ticket open once the line loads. */
-function seededDesk({ guests, openVisitId, latencyMs }: QueueLineArgs) {
-	const store = seededQueueStore({ guests, latencyMs });
+function seededDesk({ guests, openVisitId, latencyMs, printStationOnline }: QueueLineArgs) {
+	const store = seededQueueStore({ guests, latencyMs, printStationOnline });
 	const desk = new QueueDeskStore(store.admin, store.session, {
 		notifications: store.notifications,
 	});
 
-	void store.admin.refreshSessionGuests().then(() => {
+	void desk.refresh().then(() => {
 		const open = store.admin.sessionGuests.find((guest) => guest.id === openVisitId);
 
 		if (open) {
@@ -76,6 +78,7 @@ const meta = {
 	args: {
 		guests: numberedQueue,
 		openVisitId: null,
+		printStationOnline: false,
 	},
 } satisfies Meta<typeof SeededQueueLine>;
 
@@ -375,6 +378,67 @@ export const ServingALateArrival: Story = {
 			}),
 		).toBeVisible();
 		await expect(page.queryByRole('button', { name: t.serveAndCallNext })).toBeNull();
+	},
+};
+
+/**
+ * With the print station online, one tap checks the guest in: their tag prints, they are served,
+ * and the next guest's ticket opens.
+ */
+export const PrintingServingAndCallingNext: Story = {
+	args: { openVisitId: 'guest-called-2', printStationOnline: true },
+	play: async ({ canvasElement }) => {
+		const page = within(document.body);
+
+		await userEvent.click(await page.findByRole('button', { name: t.printServeAndCallNext }));
+
+		await expect(await page.findByText(t.printSent)).toBeVisible();
+		await expect(await (await openTicket()).findByText('Linh N.')).toBeVisible();
+
+		const done = within(within(canvasElement).getByRole('region', { name: t.done }));
+
+		await expect(done.getByText('Sohrab Ahmadi')).toBeVisible();
+	},
+};
+
+/** The arrow beside it holds the ways to serve that leave out printing, or calling the next guest. */
+export const ServingWithoutPrinting: Story = {
+	args: { openVisitId: 'guest-called-2', printStationOnline: true },
+	play: async () => {
+		const page = within(document.body);
+
+		await userEvent.click(await page.findByRole('button', { name: t.serveOptions }));
+
+		// Once the menu has faded in.
+		await waitFor(() =>
+			expect(page.getByRole('menuitem', { name: t.printAndServe })).toBeVisible(),
+		);
+		await expect(
+			page.getByRole('menuitem', { name: adminTranslations.en.markServed }),
+		).toBeVisible();
+
+		await userEvent.click(page.getByRole('menuitem', { name: t.serveAndCallNext }));
+
+		await expect(await (await openTicket()).findByText('Linh N.')).toBeVisible();
+		await expect(page.queryByText(t.printSent)).toBeNull();
+	},
+};
+
+/** A late arrival's tag prints as they are served, and nobody new is called. */
+export const PrintingForALateArrival: Story = {
+	args: { openVisitId: 'guest-called-1', printStationOnline: true },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(document.body);
+
+		await userEvent.click(await page.findByRole('button', { name: t.printAndServe }));
+
+		const done = within(await canvas.findByRole('region', { name: t.done }));
+
+		await expect(await done.findByText('Maria Santos')).toBeVisible();
+		await expect(
+			canvas.getByRole('button', { name: t.callNextNumber.replace('{number}', '3') }),
+		).toBeEnabled();
 	},
 };
 

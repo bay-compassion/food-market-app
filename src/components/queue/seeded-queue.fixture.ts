@@ -154,6 +154,8 @@ export type SeededQueueOptions = {
 	permissions?: Permission[];
 	/** Where the session stands. Serving, unless a story is about before or after. */
 	sessionStatus?: SessionStatusEnum;
+	/** Whether a print station is there to take name tags. None is, unless a story says so. */
+	printStationOnline?: boolean;
 };
 
 /**
@@ -166,6 +168,7 @@ export function seededQueueStore({
 	latencyMs = 0,
 	permissions = ['run:queue'],
 	sessionStatus = SessionStatusEnum.SERVICE_STARTED,
+	printStationOnline = false,
 }: SeededQueueOptions): RootStore {
 	let roster = guests.map((guest) => ({ ...guest }));
 	let households: HouseholdServiceEntry[] = [];
@@ -314,6 +317,8 @@ export function seededQueueStore({
 			}
 		},
 		callNext: async () => callNext(),
+		isPrintStationOnline: async () => printStationOnline,
+		sendNameTag: async () => ({ queued: printStationOnline }),
 		updateGuestDetails: async (guestId: string, details: GuestDetails) => {
 			roster = roster.map((guest) =>
 				guest.guestId === guestId
