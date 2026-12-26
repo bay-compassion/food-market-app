@@ -8,6 +8,7 @@ import { serviceProgressLevels, type ServiceProgress } from '../../services/demo
 import { sessionStatuses, type SessionStatus } from '../../services/sessionStateMachine';
 import { useRootStore } from '../../stores/react/store-context';
 import { DemoGuestPicker } from './DemoGuestPicker';
+import { NfcTagWriter } from './NfcTagWriter';
 
 export type DevModeViewProps = {
 	busy?: boolean;
@@ -53,7 +54,8 @@ const Section = styled.section`
 /**
  * Loads fake data staged at a chosen point on the session lifecycle, for demos and screenshots.
  * Only ever offered to a worker holding `manage:demo-data` (see `types.ts`'s `viewPermissions`),
- * and even then the server may have the feature turned off entirely — see `docs/roles.md`.
+ * and even then the server may have the feature turned off entirely — see `docs/roles.md`. The NFC
+ * tag writer below it needs no server, so it is offered either way.
  *
  * Checking whether the tool is enabled is this view's own concern, the same way `ReportsView` owns
  * its own fetching; actually loading a scenario is not, since it changes the session every other
@@ -102,54 +104,57 @@ export const DevModeView = observer(function DevModeView({ busy, onLoad }: DevMo
 	};
 
 	return (
-		<Section className="admin-section action-card">
-			<p>{t.devModeIntro}</p>
+		<>
+			<Section className="admin-section action-card">
+				<p>{t.devModeIntro}</p>
 
-			{enabled === false ? (
-				<p className="admin-feedback" role="status">
-					{t.devModeDisabled}
-				</p>
-			) : enabled ? (
-				<>
-					<DemoGuestPicker />
-					<div className="dev-scenario-list">
-						{sessionStatuses.map((stage) => (
-							<article key={stage} className="dev-scenario">
-								<div>
-									<strong>{stageTitles[stage]}</strong>
-									<p>{stageDescriptions[stage]}</p>
-								</div>
-								{/* `service_started` covers the most ground of any status, so it gets one button
-							    per progress level instead of a single "load" button. */}
-								{stage === 'service_started' ? (
-									<div className="dev-progress-actions">
-										{serviceProgressLevels.map((progress) => (
-											<Button
-												key={progress}
-												type="button"
-												variant="outlined"
-												disabled={busy}
-												onClick={() => onLoad('service_started', progress)}
-											>
-												{progressLabels[progress]}
-											</Button>
-										))}
+				{enabled === false ? (
+					<p className="admin-feedback" role="status">
+						{t.devModeDisabled}
+					</p>
+				) : enabled ? (
+					<>
+						<DemoGuestPicker />
+						<div className="dev-scenario-list">
+							{sessionStatuses.map((stage) => (
+								<article key={stage} className="dev-scenario">
+									<div>
+										<strong>{stageTitles[stage]}</strong>
+										<p>{stageDescriptions[stage]}</p>
 									</div>
-								) : (
-									<Button
-										type="button"
-										variant="outlined"
-										disabled={busy}
-										onClick={() => onLoad(stage, undefined)}
-									>
-										{t.devModeLoad}
-									</Button>
-								)}
-							</article>
-						))}
-					</div>
-				</>
-			) : null}
-		</Section>
+									{/* `service_started` covers the most ground of any status, so it gets one button
+							    per progress level instead of a single "load" button. */}
+									{stage === 'service_started' ? (
+										<div className="dev-progress-actions">
+											{serviceProgressLevels.map((progress) => (
+												<Button
+													key={progress}
+													type="button"
+													variant="outlined"
+													disabled={busy}
+													onClick={() => onLoad('service_started', progress)}
+												>
+													{progressLabels[progress]}
+												</Button>
+											))}
+										</div>
+									) : (
+										<Button
+											type="button"
+											variant="outlined"
+											disabled={busy}
+											onClick={() => onLoad(stage, undefined)}
+										>
+											{t.devModeLoad}
+										</Button>
+									)}
+								</article>
+							))}
+						</div>
+					</>
+				) : null}
+			</Section>
+			<NfcTagWriter />
+		</>
 	);
 });

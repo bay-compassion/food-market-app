@@ -625,6 +625,21 @@ export interface AdminTranslation {
 	devModeConfirmDetails: string;
 	devModeLoad: string;
 	devModeLoaded: string;
+	/** Writing a link to an NFC tag, on the Dev Mode screen. */
+	nfcTag: {
+		title: string;
+		intro: string;
+		link: string;
+		invalidLink: string;
+		write: string;
+		waiting: string;
+		written: string;
+		unsupported: string;
+		notAllowed: string;
+		turnedOff: string;
+		notSupported: string;
+		failed: string;
+	};
 	devStageScheduledTitle: string;
 	devStageScheduledDescription: string;
 	devStageRegistrationOpenTitle: string;
@@ -1213,7 +1228,7 @@ export const adminTranslations = {
 			workers: 'Add staff and manage worker and admin access.',
 			reports: 'Basic figures for a date range. Export a CSV for anything more.',
 			help: 'Backup plans, fixes for common problems, and first-time setup.',
-			'dev-mode': 'Load demo guests and visits to show the app at a chosen moment.',
+			'dev-mode': 'Load demo guests and visits, and write the NFC tags in signs.',
 		},
 		viewGroups: {
 			today: 'Today',
@@ -1787,6 +1802,23 @@ export const adminTranslations = {
 		devModeConfirmDetails: 'This replaces the current session with fake demo data.',
 		devModeLoad: 'Load',
 		devModeLoaded: 'Demo data loaded.',
+		nfcTag: {
+			title: 'Write an NFC Tag',
+			intro:
+				'Put a link on the NFC sticker in a “Tap Here” sign. This replaces whatever the tag holds, and the tag stays unlocked so it can be written again.',
+			link: 'Link',
+			invalidLink: 'Enter a full link that starts with https://.',
+			write: 'Write Tag',
+			waiting: 'Hold the back of this phone against the tag until it’s written.',
+			written: 'Tag written. Tap it with another phone to test it.',
+			unsupported:
+				'This browser can’t write NFC tags. Open this screen in Chrome on an Android phone, or use an app such as NFC Tools.',
+			notAllowed: 'NFC is blocked for this site. Allow it in Chrome’s site settings and try again.',
+			turnedOff: 'NFC is turned off. Turn it on in this phone’s settings and try again.',
+			notSupported: 'This phone has no NFC, or it can’t write this kind of tag.',
+			failed:
+				'The tag wasn’t written. Hold the phone still against it and try again. A locked tag can’t be rewritten.',
+		},
 		devStageScheduledTitle: 'Scheduled',
 		devStageScheduledDescription: 'A registration window is set to open on its own.',
 		devStageRegistrationOpenTitle: 'Registration open',

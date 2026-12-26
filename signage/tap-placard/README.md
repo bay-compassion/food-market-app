@@ -35,8 +35,11 @@ the only metallic part, and it sits well clear.
    halves up; the glue holds them.
 3. Lay the front on so the pegs go into its holes, and clamp it flat until the glue sets. The lower
    pegs sit farther from the edge than the upper ones, so the back only fits one way up.
-4. Write the link to the sticker with an app such as NFC Tools, and test it on an iPhone and an
-   Android phone before you lock it. It reads and writes through the plastic.
+4. Write the link to the sticker. With the `developer` role, open **Dev Mode** in the app's admin
+   area in Chrome on an Android phone and use **Write an NFC Tag**. Browsers on an iPhone can't
+   write tags, so use an app such as NFC Tools there. It reads and writes through the plastic.
+5. Test it on an iPhone and an Android phone. The app leaves the tag unlocked. To stop anyone
+   rewriting it, lock it with an app such as NFC Tools once it works; that can't be undone.
 
 The QR placard's link, `https://go.thebaycompassion.org/food-market/placard`, works here too, but
 taps then count together with scans. To count them apart, add a new short link in the redirector
