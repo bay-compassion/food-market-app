@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { QueueBoardState } from '../models/queue-board';
 import type { KioskUnlockOutcome, QueueBoardResult } from '../services/kiosk-api';
-import { KioskStore, kioskTokenStorageKey } from './kiosk.store';
+import { KioskStore, kioskStandbyStorageKey, kioskTokenStorageKey } from './kiosk.store';
 
 const state: QueueBoardState = {
 	sessionStatus: 'service_started',
@@ -49,6 +49,42 @@ afterEach(() => {
 });
 
 describe('KioskStore', () => {
+	it('leaves the standby code off the board until a worker turns it on', () => {
+		// Arrange
+		const { store, api, storage } = storeWith();
+		const before = store.showsStandbyCode;
+
+		// Act
+		store.toggleStandbyCode();
+
+		// Assert
+		expect(before).toBe(false);
+		expect(store.showsStandbyCode).toBe(true);
+		expect(new KioskStore({ api, storage }).showsStandbyCode).toBe(true);
+
+		// Act
+		store.toggleStandbyCode();
+
+		// Assert
+		expect(store.showsStandbyCode).toBe(false);
+		expect(new KioskStore({ api, storage }).showsStandbyCode).toBe(false);
+	});
+
+	it('keeps the standby code turned on when the display is locked again', async () => {
+		// Arrange
+		const { store, storage } = storeWith({ results: [{ ok: false, failure: 'locked' }] });
+
+		store.toggleStandbyCode();
+
+		// Act
+		await store.refresh();
+
+		// Assert
+		expect(store.isLocked).toBe(true);
+		expect(store.showsStandbyCode).toBe(true);
+		expect(storage.items.get(kioskStandbyStorageKey)).toBe('true');
+	});
+
 	it('is loading until the first read', () => {
 		// Arrange
 		const { store } = storeWith();

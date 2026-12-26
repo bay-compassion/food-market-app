@@ -11,6 +11,11 @@ const Row = styled.ol`
 	margin: 0;
 	padding: 0;
 	list-style: none;
+
+	/* Narrow enough here for the row to reach the setup buttons in the corners. */
+	@media (orientation: portrait) {
+		padding-inline: 8vmin;
+	}
 `;
 
 /**

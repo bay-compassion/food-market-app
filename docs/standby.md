@@ -28,9 +28,9 @@ The **postmarket track**, **standby** and the **S series** are one feature, name
 - **A guest's place is secured when they pull a ticket**, by scanning a standby QR code at the
   market. They fill in their details afterwards, while they wait.
 - **The code is the same for the whole session**, valid for that session only, and shown on spare
-  iPads. An admin can also print it as a poster for that day (see below). It doesn't change while
-  the session runs. Guests can't reach the shopping area before shopping starts, so a photo of the
-  code texted off-site isn't worth stopping completely.
+  iPads. A worker can also open or print it as a poster for that day (see below). It doesn't change
+  while the session runs. Guests can't reach the shopping area before shopping starts, so a photo of
+  the code texted off-site isn't worth stopping completely.
 - **Guests have to be at the market to join.** Standby is never mentioned in printed or online
   materials (see the guest messaging policy). Workers tell guests about it on-site.
 - **Standby opens as soon as the lottery has drawn** and handed out numbers, when the session moves
@@ -153,15 +153,24 @@ since they're `served` visits.
    the draw it shows the session's QR code, and keeps showing it until the session ends.
 3. A guest scans it with their own phone, which opens `/standby` and holds their place at once.
 
-### Printed Posters
+An iPad by the queue desk can show the code and the board together instead: open `/kiosk`, unlock it,
+and press the QR code button in the bottom-left corner. The code then sits under "Already Called"
+while standby is open, with no words beside it: a worker tells guests to scan it. It is
+off by default and each display keeps its own setting, so the TV in the waiting area stays without
+it.
 
-Admins (anyone holding `manage:sessions`, so team leaders too) get a **QR Codes** submenu in the app
-bar's menu, with the market's own poster (`/qr-code`), the premarket's (`/admin/premarket-code`)
-and the standby poster (`/admin/standby-code`). Everyone else keeps the single QR Code item.
+### The Posters
+
+Anyone holding `run:queue` gets a **QR Codes** submenu in the app bar's menu, with the market's own
+poster (`/qr-code`), the premarket's (`/admin/premarket-code`) and the standby poster
+(`/admin/standby-code`). Everyone else keeps the single QR Code item. The queue's own menu has the
+premarket and standby ones too, since `/queue` has no app bar, and Back returns there. A worker can
+hold up either on a phone, or print it. Printing them as label cards stays with `manage:sessions`.
+
 The standby poster carries the current session's code, read from `GET /api/admin/standby-code`, so
-it is printed each market day. It can go up before the draw: scanning it then says standby isn't
-open yet. Its words are in the viewer's language, like the `/qr-code` poster, since guests read
-them. It hangs at the market only, so it doesn't break the rule against advertising standby.
+it is opened or printed afresh each market day. It can go up before the draw: scanning it then says
+standby isn't open yet. Its words are in the viewer's language, like the `/qr-code` poster, since
+guests read them. It hangs at the market only, so it doesn't break the rule against advertising standby.
 
 ## Shopping Starts
 

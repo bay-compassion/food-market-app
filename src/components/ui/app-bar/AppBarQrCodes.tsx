@@ -15,9 +15,9 @@ import { ChevronRightIcon } from '../icons/ChevronRightIcon';
 import { QrCodeIcon } from '../icons/QrCodeIcon';
 
 /**
- * The app bar menu's QR code entry. Everyone gets the market's own poster, `/qr-code`. An admin
+ * The app bar menu's QR code entry. Everyone gets the market's own poster, `/qr-code`. A worker
  * gets a submenu instead, with the premarket's and the current session's standby posters beside it:
- * those codes are handed out at the market, never advertised. Whether someone is an admin is known
+ * those codes are handed out at the market, never advertised. Whether someone is a worker is known
  * once a signed-in screen has read their permissions.
  */
 export const AppBarQrCodes = observer(function AppBarQrCodes({

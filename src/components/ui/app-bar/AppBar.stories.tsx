@@ -195,12 +195,12 @@ function WithPermissions({ permissions }: { permissions: Permission[] }) {
 }
 
 /**
- * An admin's menu: the QR code entry opens a submenu with the market's poster, the premarket's,
+ * The menu of a worker who runs the queue: the QR code entry opens a submenu with the market's poster, the premarket's,
  * and the current session's standby poster.
  */
-export const AdminQrCodes: Story = {
+export const WorkerQrCodes: Story = {
 	parameters: { signedIn: true },
-	render: () => <WithPermissions permissions={['manage:sessions']} />,
+	render: () => <WithPermissions permissions={['run:queue']} />,
 	play: async ({ canvas, userEvent, globals }) => {
 		const t = translations[globals.locale as Locale].appBar;
 		const posters = adminTranslations.en.qrPosters;
@@ -226,10 +226,10 @@ export const AdminQrCodes: Story = {
 	},
 };
 
-/** A worker without session powers keeps the single market QR code item. */
-export const WorkerQrCode: Story = {
+/** An account that doesn't run the queue keeps the single market QR code item. */
+export const SingleQrCode: Story = {
 	parameters: { signedIn: true },
-	render: () => <WithPermissions permissions={['run:queue']} />,
+	render: () => <WithPermissions permissions={['print:name-tags']} />,
 	play: async ({ canvas, userEvent, globals }) => {
 		const t = translations[globals.locale as Locale].appBar;
 

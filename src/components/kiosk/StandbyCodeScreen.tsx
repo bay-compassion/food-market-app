@@ -1,11 +1,9 @@
 import styled from '@emotion/styled';
-import { useMemo } from 'react';
 
-import { createQrCodeSvg } from '../../services/qrCode';
-import { standbyUrl } from '../../services/standby';
-import { Bilingual, useKioskLanguages } from './kiosk-languages';
+import { Bilingual } from './kiosk-languages';
 import { KioskHeader } from './KioskHeader';
 import { LanguageIndicator } from './LanguageIndicator';
+import { StandbyQrCode } from './StandbyQrCode';
 
 const Layout = styled.section`
 	display: flex;
@@ -36,18 +34,9 @@ const Layout = styled.section`
 	}
 `;
 
-/* A quiet zone of white all round, as a scanner needs, whatever the frame's own colors. */
-const Code = styled.div`
+const Code = styled(StandbyQrCode)`
 	width: min(60vmin, 80vw);
 	padding: 3vmin;
-	border-radius: var(--radius-lg);
-	background: #fff;
-
-	svg {
-		display: block;
-		width: 100%;
-		height: auto;
-	}
 `;
 
 /**
@@ -56,10 +45,6 @@ const Code = styled.div`
  * all session; see `docs/standby.md`.
  */
 export function StandbyCodeScreen({ code }: { code: string }) {
-	// The SVG comes from our own QR encoder, never from anything a guest typed.
-	const svg = useMemo(() => createQrCodeSvg(standbyUrl(window.location.origin, code)), [code]);
-	const { primary } = useKioskLanguages();
-
 	return (
 		<>
 			<KioskHeader />
@@ -67,11 +52,7 @@ export function StandbyCodeScreen({ code }: { code: string }) {
 				<h1>
 					<Bilingual text={(copy) => copy.standbyScan} />
 				</h1>
-				<Code
-					role="img"
-					aria-label={primary.copy.standbyScan}
-					dangerouslySetInnerHTML={{ __html: svg }}
-				/>
+				<Code code={code} />
 			</Layout>
 			<LanguageIndicator />
 		</>

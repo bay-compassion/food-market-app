@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { observer } from 'mobx-react-lite';
 import { useState, type ReactNode } from 'react';
 import { expect, within } from 'storybook/test';
 
@@ -9,11 +10,16 @@ import type { KioskUnlockOutcome } from '../../services/kiosk-api';
 import { KioskStore } from '../../stores/kiosk.store';
 import { KioskLanguage, KioskLanguagesProvider } from './kiosk-languages';
 import { KioskBoard } from './KioskBoard';
+import { KioskControls } from './KioskControls';
 import { KioskFrame, KioskMessage } from './KioskFrame';
 import { KioskLockedScreen } from './KioskLockedScreen';
 import { StandbyCodeScreen } from './StandbyCodeScreen';
 
-type Args = QueueBoardState & { reconnecting: boolean; secondary: Locale };
+type Args = QueueBoardState & {
+	reconnecting: boolean;
+	secondary: Locale;
+	showStandbyCode: boolean;
+};
 
 const rotation = languages.map(({ code }) => code).filter((code) => code !== 'en');
 
@@ -57,10 +63,16 @@ const meta = {
 		calledPriority: [],
 		waitingCount: 31,
 		reconnecting: false,
+		showStandbyCode: false,
+		standbyCode: '7a0c6f2e-4b4d-4e0e-9d55-2f6a1c3b9e10.story-signature-abcdef',
 	},
-	render: ({ reconnecting, secondary, ...state }) => (
+	render: ({ reconnecting, secondary, showStandbyCode, ...state }) => (
 		<Display locale={secondary}>
-			<KioskBoard board={new QueueBoard(state)} reconnecting={reconnecting} />
+			<KioskBoard
+				board={new QueueBoard(state)}
+				reconnecting={reconnecting}
+				showStandbyCode={showStandbyCode}
+			/>
 		</Display>
 	),
 } satisfies Meta<Args>;
@@ -129,6 +141,104 @@ export const MoreThanFit: Story = {
 		const list = more.parentElement!;
 
 		await expect(more.offsetTop + more.offsetHeight).toBeLessThanOrEqual(list.clientHeight);
+	},
+};
+
+/**
+ * A display by the queue desk, with the standby code turned on: it sits under the numbers already
+ * called, which still fold into "+N more" rather than running into it.
+ */
+export const WithStandbyCode: Story = {
+	args: {
+		showStandbyCode: true,
+		nowCalling: 60,
+		called: Array.from({ length: 30 }, (_, index) => 60 - index),
+	},
+	play: async ({ canvasElement }) => {
+		const code = within(canvasElement).getByRole('img', {
+			name: translations.en.kiosk.standbyScan,
+		});
+		const list = canvasElement.querySelector('[aria-labelledby="kiosk-still-waiting"] ul')!;
+		const last = list.lastElementChild!;
+
+		await expect(code).toBeVisible();
+		await expect(last).toHaveAttribute('data-more');
+		// The latest numbers stay readable; the code doesn't push them all into the tile.
+		await expect(list.children.length).toBeGreaterThan(2);
+		await expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			code.getBoundingClientRect().top,
+		);
+		await expect(code.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+			canvasElement.querySelector('footer')!.getBoundingClientRect().top,
+		);
+	},
+};
+
+/** The same display before it is turned on, as the TV in the waiting area stays. */
+export const StandbyCodeOff: Story = {
+	play: async ({ canvasElement }) => {
+		await expect(
+			within(canvasElement).queryByRole('img', { name: translations.en.kiosk.standbyScan }),
+		).toBeNull();
+	},
+};
+
+/** A display whose standby code is switched from its own corner button. */
+function SwitchableDisplay({ state }: { state: QueueBoardState }) {
+	const [store] = useState(
+		() =>
+			new KioskStore({
+				api: {
+					queueBoard: async () => ({ ok: true, state }),
+					unlock: async () => ({ ok: false, failure: 'wrong_code' }),
+				},
+				// In memory, so the story never changes the real display in this browser.
+				storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+			}),
+	);
+
+	return (
+		<Display locale="es">
+			<SwitchableBoard store={store} state={state} />
+			<KioskControls store={store} />
+		</Display>
+	);
+}
+
+const SwitchableBoard = observer(function SwitchableBoard({
+	store,
+	state,
+}: {
+	store: KioskStore;
+	state: QueueBoardState;
+}) {
+	return (
+		<KioskBoard
+			board={new QueueBoard(state)}
+			reconnecting={false}
+			showStandbyCode={store.showsStandbyCode}
+		/>
+	);
+});
+
+/** Whoever sets the display up turns the standby code on and off with the button in the corner. */
+export const TurningOnStandbyCode: Story = {
+	render: ({ reconnecting: _r, secondary: _s, showStandbyCode: _c, ...state }) => (
+		<SwitchableDisplay state={state} />
+	),
+	play: async ({ canvasElement, userEvent }) => {
+		const canvas = within(canvasElement);
+		const toggle = canvas.getByRole('button', {
+			name: adminTranslations.en.kioskUnlock.standbyToggle,
+		});
+		const code = { name: translations.en.kiosk.standbyScan };
+
+		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+		await userEvent.click(toggle);
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect(canvas.getByRole('img', code)).toBeVisible();
+		await userEvent.click(toggle);
+		await expect(canvas.queryByRole('img', code)).toBeNull();
 	},
 };
 

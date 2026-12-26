@@ -112,9 +112,9 @@ printJobRoutes.post('/print-jobs/test', withPermission('run:queue'), async () =>
 printJobRoutes.all('/print-jobs/test', methodNotAllowed);
 
 /**
- * A worker prints QR code cards on the label printer: the premarket's code, the session's standby
- * code, or the guests' market flyer, in one language, as many as they ask for. The same people who
- * print the posters, since the standby code is theirs alone to hand out. The standby code is read
+ * An admin prints QR code cards on the label printer: the premarket's code, the session's standby
+ * code, or the guests' market flyer, in one language, as many as they ask for. For admins and team
+ * leaders; anyone running the queue can open the codes on a screen instead. The standby code is read
  * here and put on the job, because the station's own account may not read it.
  */
 printJobRoutes.post('/print-jobs/cards', withPermission('manage:sessions'), async (context) => {

@@ -16,8 +16,8 @@ kioskRoutes.post('/kiosk/unlock-codes', withPermission('run:queue'), () =>
 );
 kioskRoutes.all('/kiosk/unlock-codes', methodNotAllowed);
 
-/** The current session's standby code, for an admin printing the standby poster. */
-kioskRoutes.get('/standby-code', withPermission('manage:sessions'), async () =>
+/** The current session's standby code, for a worker showing or printing it at the desk. */
+kioskRoutes.get('/standby-code', withPermission('run:queue'), async () =>
 	Response.json({ code: await currentStandbyCode() }),
 );
 kioskRoutes.all('/standby-code', methodNotAllowed);

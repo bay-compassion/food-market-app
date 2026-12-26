@@ -96,7 +96,7 @@ operations. Preserve these through a log drain if long-term audit retention is n
 
 | Permission            | Allows                                                                                                                      |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `run:queue`           | Call guests, change a visit's status, add a guest by hand, close the day's session, read session history                    |
+| `run:queue`           | Call guests, change a visit's status, add a guest by hand, close the day's session, read session history, show the QR codes |
 | `manage:sessions`     | The schedule, the question bank, the registration lifecycle, the lottery, broadcasts                                        |
 | `read:reports`        | The reports screen — counts and rates, never a guest's name                                                                 |
 | `export:guest-data`   | The visit export, the Guest Database's export and print, and an ended session's participants, including correcting a status |
@@ -170,6 +170,7 @@ change only their own notes from the open session, like any volunteer.
 | `PATCH /api/admin/sessions/:id/visits/:visitId`  | `export:guest-data`                                                |
 | `GET`, `POST /api/admin/demo-data`               | `manage:demo-data` — and, for `POST`, an env flag too              |
 | `POST /api/admin/kiosk/unlock-codes`             | `run:queue`                                                        |
+| `GET /api/admin/standby-code`                    | `run:queue`                                                        |
 | `GET /api/admin/visits/:id/events`               | `run:queue`                                                        |
 | `GET`, `POST /api/admin/guests/:id/notes`        | `run:queue`                                                        |
 | `PATCH`, `DELETE /api/admin/guest-notes/:id`     | `run:queue`; plus `manage:guest-notes` for another's or a past one |
@@ -361,6 +362,12 @@ Every line on the display is in English, with a second language underneath that 
 the others, 8 seconds each; a row of language names along the bottom shows which one is up. Add
 `?lang=es` (any supported language code) to pin the second language, or `?lang=en` for English
 alone.
+
+**To show the standby QR code on a display**, press the QR code button in its bottom-left corner,
+across from the full screen button. Once the lottery has drawn, the session's code appears under
+"Already Called". It is off until someone turns it on, and each display remembers its own choice, so
+an iPad by the queue desk can show it while the TV in the waiting area doesn't. Turn it on before
+going full screen, which hides both buttons.
 
 The token grants `GET /api/kiosk/board` and nothing else; it is not an Auth0 token, and every admin
 endpoint refuses it. It lasts 180 days, after which the display asks for a code again. Both codes

@@ -2,13 +2,13 @@ import styled from '@emotion/styled';
 import { Button } from '@mui/material';
 import { observer } from 'mobx-react-lite';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
 
 import { adminTranslations } from '../../adminLocales';
 import { standbyUrl } from '../../services/standby';
 import { useTranslation } from '../../stores/react/use-translation';
 import type { StandbyPosterStore } from '../../stores/standby-poster.store';
 import { QrPoster } from '../QrPoster';
+import { usePosterReturn } from './use-poster-return';
 
 const Message = styled.section`
 	display: grid;
@@ -38,8 +38,7 @@ export const StandbyPoster = observer(function StandbyPoster({
 }) {
 	const t = adminTranslations.en;
 	const copy = useTranslation().standby;
-	const navigate = useNavigate();
-	const back = () => void navigate('/admin/current-session');
+	const back = usePosterReturn(t.qrPosters.backToDashboard);
 
 	if (store.state === 'ready' && store.code) {
 		return (
@@ -48,8 +47,8 @@ export const StandbyPoster = observer(function StandbyPoster({
 				title={copy.title}
 				description={copy.posterDescription}
 				imageAlt={t.qrPosters.standby}
-				backLabel={t.qrPosters.backToDashboard}
-				onBack={back}
+				backLabel={back.label}
+				onBack={back.goBack}
 				printLabel={t.today.print}
 			/>
 		);
@@ -65,8 +64,8 @@ export const StandbyPoster = observer(function StandbyPoster({
 	return (
 		<Message>
 			<p role={store.state === 'failed' ? 'alert' : 'status'}>{message}</p>
-			<Button variant="outlined" onClick={back}>
-				{t.qrPosters.backToDashboard}
+			<Button variant="outlined" onClick={back.goBack}>
+				{back.label}
 			</Button>
 		</Message>
 	);

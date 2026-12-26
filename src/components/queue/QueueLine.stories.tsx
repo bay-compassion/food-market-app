@@ -86,6 +86,25 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** The line's menu opens the premarket and standby QR codes, which `/queue` has no app bar for. */
+export const QrCodesInMenu: Story = {
+	play: async ({ canvasElement, userEvent }) => {
+		const posters = adminTranslations.en.qrPosters;
+
+		await userEvent.click(await within(canvasElement).findByRole('button', { name: t.actions }));
+		const menu = within(await within(document.body).findByRole('menu'));
+
+		await expect(menu.getByRole('menuitem', { name: posters.premarket })).toHaveAttribute(
+			'href',
+			'/admin/premarket-code',
+		);
+		await expect(menu.getByRole('menuitem', { name: posters.standby })).toHaveAttribute(
+			'href',
+			'/admin/standby-code',
+		);
+	},
+};
+
 /**
  * Service under way: two guests called, three waiting, one no-show, one guest the draw did not
  * place, and one served — each group in its own section.
