@@ -132,7 +132,7 @@ presentations using fictional guests. No account or backend setup is needed.
 
 ## Run Locally
 
-Use Node.js 24 (see [.nvmrc](.nvmrc)):
+Use Node.js 26 (see [.nvmrc](.nvmrc)):
 
 ```bash
 pnpm install

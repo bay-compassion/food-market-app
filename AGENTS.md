@@ -121,7 +121,10 @@
 - TypeScript configuration is split by environment: `tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.vitest.json`, `tsconfig.storybook.json`, and `tsconfig.netlify.json` are referenced from `tsconfig.json`. `tsconfig.netlify.json` covers `netlify/`, `db/`, and the server-side database scripts at the app's strictness. Without it those files belong to no project at all, and oxlint's type-aware pass silently falls back to default compiler options there — `strict` still applies, but `noUncheckedIndexedAccess` does not, so an unchecked `list[0]` is an error in `src/` and passes on the server.
 - `oxlint` uses type-aware checks; treat warnings as worth resolving when they affect changed code.
 - The Mermaid diagrams in `docs/data-model.md`, `docs/session-lifecycle.md`, and `docs/user-journey.md` are maintained by hand and fingerprint the source files they describe. `pnpm run check:diagrams` fails when one of those files changed; update the affected diagram if the change made it wrong, then run `pnpm run check:diagrams --update` to re-stamp. Re-stamping without looking at the diagram defeats the check.
-- The project uses Node 24 (see `.nvmrc`).
+- The project uses Node 26 (see `.nvmrc`). Netlify runs functions on Node 24 when it does not support
+  the build's version, so server code must not use anything newer. `tsconfig.netlify.json` leaves
+  newer JavaScript built-ins such as `Temporal` out of its `lib`, but `@types/node` describes Node 26,
+  so the type check does not catch a `node:*` API that Node 24 lacks.
 - The oldest browser a guest brings is Safari 15.4 (iOS 15, the last release for the iPhone 6s and
   7), and the app ships no polyfills. `lib` in `tsconfig.app.json` (ES2022) and `build.target` in
   `vite.config.ts` hold that floor; don't raise either to make a newer API compile — check the

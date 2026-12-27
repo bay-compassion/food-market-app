@@ -15,7 +15,11 @@ export default mergeConfig(
 	defineConfig({
 		test: {
 			environment: 'jsdom',
-			exclude: [...configDefaults.exclude, 'e2e/**', 'e2e-queue/**'],
+			// `.claude/worktrees` holds other checkouts, whose tests are theirs to run.
+			exclude: [...configDefaults.exclude, 'e2e/**', 'e2e-queue/**', '.claude/**'],
+			// Node defines its own `localStorage`, undefined without a file to keep it in, and Vitest
+			// leaves an existing global alone, so jsdom's working one would never be put in place.
+			execArgv: ['--no-experimental-webstorage'],
 			root: fileURLToPath(new URL('./', import.meta.url)),
 			setupFiles: ['./src/test-setup.ts'],
 		},
