@@ -27,7 +27,8 @@ windows/tabs and inspect or interact with the live app. UI mode's historical sna
 for reviewing actions; Inspector is the tool for stepping through the live scenario.
 
 Manual actions can invalidate the test's next assertion. Stop and rerun the scenario to reset its
-data and browser identities. Tests and retries reset the database before beginning, and run with
+data and browser identities. Tests and retries reset the database and Netlify Blobs (which hold the
+guest screen's five-second market snapshot) before beginning, and run with
 one worker because the app has a single current session. Do not override the worker count.
 
 **Backend time keeps moving while paused.** Registration is initially open for twelve hours,

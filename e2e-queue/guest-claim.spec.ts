@@ -5,6 +5,8 @@ import { confirm, test, expect } from './fixtures';
 const adminCopy = adminTranslations.en;
 const guestCopy = translations.en;
 const claimCopy = translations.en.claimView;
+// The form a worker fills in asks about the guest rather than addressing them.
+const staffFormCopy = adminCopy.manualGuestForm;
 
 test(
 	'a guest added by hand takes their record onto their own phone with a single-use QR code',
@@ -18,9 +20,11 @@ test(
 			await admin.getByRole('textbox', { name: guestCopy.lastName }).fill('QueueTest');
 			await admin.getByRole('textbox', { name: guestCopy.phone }).fill('2025550199');
 			await admin.getByRole('combobox', { name: guestCopy.age, exact: true }).selectOption('30-44');
-			await admin.getByRole('textbox', { name: guestCopy.household, exact: true }).fill('1');
-			await admin.getByRole('textbox', { name: guestCopy.childrenCount, exact: true }).fill('0');
-			await admin.getByRole('textbox', { name: guestCopy.seniorsCount, exact: true }).fill('0');
+			await admin.getByRole('textbox', { name: staffFormCopy.household, exact: true }).fill('1');
+			await admin
+				.getByRole('textbox', { name: staffFormCopy.childrenCount, exact: true })
+				.fill('0');
+			await admin.getByRole('textbox', { name: staffFormCopy.seniorsCount, exact: true }).fill('0');
 			await admin.getByRole('button', { name: adminCopy.saveGuest, exact: true }).click();
 			await expect(admin.getByText('Eve QueueTest was added.', { exact: true })).toBeVisible();
 			// The add button sits at the foot of the screen; the offer must not be left above the fold.
@@ -91,11 +95,16 @@ test(
 				.getByRole('combobox', { name: adminCopy.admissionLabel })
 				.selectOption({ label: adminCopy.admitProfileOnly });
 			// Household details belong to a visit, so they are not asked for.
-			await expect(admin.getByRole('textbox', { name: guestCopy.household })).toHaveCount(0);
+			await expect(
+				admin.getByRole('textbox', { name: staffFormCopy.household, exact: true }),
+			).toHaveCount(0);
 			await admin.getByRole('button', { name: adminCopy.saveGuest, exact: true }).click();
 			await expect(admin.getByText('Gil QueueTest was added.', { exact: true })).toBeVisible();
+			// The admin is on a phone, where the database is a list of rows rather than the grid.
 			await expect(
-				admin.getByRole('gridcell', { name: 'Gil QueueTest', exact: true }),
+				admin
+					.getByRole('list', { name: adminCopy.allGuests, exact: true })
+					.getByText('Gil QueueTest', { exact: true }),
 			).toBeVisible();
 			expect(await database.guests()).toEqual([
 				{ first_name: 'Gil', has_device: false, outstanding_claims: 0 },
@@ -116,6 +125,13 @@ test(
 			await guest.page.getByRole('button', { name: claimCopy.submit, exact: true }).click();
 			await expect(guest.page).toHaveURL(/\/$/);
 			await expect(guest.page.getByText('Gil Q', { exact: true })).toBeVisible();
+			// A claimed record brings no acknowledgement with it, so the statement comes first.
+			await guest.page
+				.getByRole('button', {
+					name: guestCopy.guestView.forms.acknowledgement.confirm,
+					exact: true,
+				})
+				.click();
 			// Registration is open and the phone knows who they are, so only the visit fields are asked.
 			await expect(guest.page.getByRole('textbox', { name: guestCopy.household })).toBeVisible();
 			await expect(guest.page.getByRole('textbox', { name: guestCopy.firstName })).toHaveCount(0);
@@ -183,12 +199,17 @@ test(
 		await test.step('The old phone no longer sees the visit', async () => {
 			await oldPhone.page.bringToFront();
 			await oldPhone.page.reload();
+			// Back to the entry form, which offers the household this phone saved when it registered.
+			await expect(
+				oldPhone.page.getByRole('region', {
+					name: guestCopy.guestView.forms.savedHousehold.heading,
+				}),
+			).toBeVisible();
 			await expect(
 				oldPhone.page.getByRole('heading', {
 					name: guestCopy.guestView.visitStatus.registered.header,
 				}),
 			).toHaveCount(0);
-			await expect(oldPhone.page.getByRole('textbox', { name: guestCopy.household })).toBeVisible();
 		});
 	},
 );

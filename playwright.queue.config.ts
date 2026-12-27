@@ -8,8 +8,11 @@ export default defineConfig({
 	workers: 1,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
-	timeout: 240_000,
-	expect: { timeout: 30_000 },
+	timeout: 480_000,
+	// The rig answers one request at a time, about a second each, so with five pages polling a request
+	// waits ten seconds or more for its turn. A change made on one screen reaches another only after
+	// that wait, the guest's fifteen-second refresh, and the wait again.
+	expect: { timeout: 60_000 },
 	outputDir: 'test-results/queue',
 	reporter: [
 		['list', { printSteps: true }],
@@ -18,7 +21,7 @@ export default defineConfig({
 	use: {
 		...devices['Pixel 7'],
 		baseURL: readRigState().baseURL,
-		actionTimeout: 30_000,
+		actionTimeout: 60_000,
 		trace: 'retain-on-failure',
 		screenshot: 'only-on-failure',
 	},
