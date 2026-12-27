@@ -3,7 +3,7 @@
 // erasable syntax and import with real `.ts` extensions. Referenced from the repository root, so
 // `pnpm run type-check` and oxlint's type-aware pass cover it.
 {
-  "extends": "@tsconfig/node24/tsconfig.json",
+  "extends": "@tsconfig/node26/tsconfig.json",
 
   "include": ["*.ts", "icon/*.ts", "signing/*.ts", "src/**/*.ts"],
 

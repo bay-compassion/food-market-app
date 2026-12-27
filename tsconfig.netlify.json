@@ -5,7 +5,7 @@
 // compiler options there — `strict` still applies, but `noUncheckedIndexedAccess` does not, so an
 // unchecked `list[0]` is an error in `src/` and passes in `netlify/`.
 {
-  "extends": "@tsconfig/node24/tsconfig.json",
+  "extends": "@tsconfig/node26/tsconfig.json",
 
   "include": [
     "netlify/**/*.mts",
@@ -35,6 +35,10 @@
     "moduleResolution": "NodeNext",
 
     "types": ["node"],
+
+    // The preset adds what is new in Node 26, such as `Temporal`. Netlify runs functions on Node 24
+    // when it does not support the build's version, so only built-ins both have are allowed.
+    "lib": ["ES2025"],
 
     // Type-checking only — Netlify builds and runs these files itself.
     "noEmit": true,

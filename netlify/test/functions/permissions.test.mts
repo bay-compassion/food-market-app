@@ -8,6 +8,7 @@ vi.mock('../../lib/auth.mjs', () => ({ requirePermission: vi.fn() }));
 import { requirePermission } from '../../lib/auth.mjs';
 import broadcastHandler from '../../routes/admin/broadcast.mjs';
 import guestClaimsHandler from '../../routes/admin/guest-claims.mjs';
+import guestDiagnosticsHandler from '../../routes/admin/guest-diagnostics.mjs';
 import guestNotesHandler from '../../routes/admin/guest-notes.mjs';
 import guestsHandler from '../../routes/admin/guests.mjs';
 import kioskHandler from '../../routes/admin/kiosk.mjs';
@@ -74,6 +75,24 @@ describe('endpoint permissions', () => {
 			reportsHandler,
 			json('https://x/api/admin/reports?view=export&from=2026-01-01&to=2026-08-08', 'GET'),
 			'export:guest-data',
+		],
+		[
+			'checking phone numbers across sessions',
+			guestDiagnosticsHandler,
+			json('https://x/api/admin/guest-diagnostics/phone-numbers', 'GET'),
+			'read:guest-profiles',
+		],
+		[
+			'checking shared phones across sessions',
+			guestDiagnosticsHandler,
+			json('https://x/api/admin/guest-diagnostics/shared-phones', 'GET'),
+			'read:guest-profiles',
+		],
+		[
+			'checking no-shows across sessions',
+			guestDiagnosticsHandler,
+			json('https://x/api/admin/guest-diagnostics/no-shows', 'GET'),
+			'read:guest-profiles',
 		],
 		[
 			'listing the whole guest database',

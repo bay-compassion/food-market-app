@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { everyPermission, isAuth0Configured, permissionsFromToken } from '../auth';
 import { LineOrder } from '../models/line-order';
 import type { ServiceProgress } from '../services/demoScenario';
+import type { GuestDiagnostic } from '../services/guest-diagnostics';
 import { manualAdmissionsFor } from '../services/guestAdmission';
 import type { SessionStatus } from '../services/sessionStateMachine';
 import type { VisitCommand, VisitStatus } from '../services/visitStateMachine';
@@ -13,6 +14,7 @@ import { useRootStore } from '../stores/react/store-context';
 import { AdminDashboardLayout } from './admin/AdminDashboardLayout';
 import { ChecklistView } from './admin/ChecklistView';
 import { DevModeView } from './admin/DevModeView';
+import { GuestDiagnosticsView } from './admin/guest-diagnostics/GuestDiagnosticsView';
 import { GuestDatabaseView } from './admin/GuestDatabaseView';
 import { HelpView } from './admin/HelpView';
 import { MarketActionPrompts } from './admin/market-action-prompts';
@@ -36,6 +38,8 @@ export type AdminDashboardProps = {
 	sessionId?: string;
 	/** The guest whose profile the guest database has open, as the route names it. */
 	guestId?: string;
+	/** The check the guest diagnostics have open, as the route names it. */
+	diagnostic?: GuestDiagnostic;
 	/** Goes to a screen, or with `item`, to something open within it. */
 	onNavigate: (view: AdminView, item?: string) => void;
 };
@@ -46,6 +50,7 @@ export const AdminDashboard = observer(function AdminDashboard({
 	view,
 	sessionId,
 	guestId,
+	diagnostic,
 	onNavigate,
 }: AdminDashboardProps) {
 	const rootStore = useRootStore();
@@ -221,6 +226,12 @@ export const AdminDashboard = observer(function AdminDashboard({
 					admissions={sessionAdmissions}
 					onRun={(guest, command) => void runGuestCommand(guest, command)}
 					onAddGuest={(guest) => void addManualGuest(guest)}
+				/>
+			) : activeView === 'guest-diagnostics' ? (
+				<GuestDiagnosticsView
+					diagnostic={diagnostic}
+					onSelect={(next) => onNavigate('guest-diagnostics', next)}
+					onOpenGuest={(id) => onNavigate('guest-database', id)}
 				/>
 			) : activeView === 'workers' ? (
 				<WorkersView />

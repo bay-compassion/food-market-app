@@ -94,20 +94,20 @@ operations. Preserve these through a log drain if long-term audit retention is n
 
 ## The permissions
 
-| Permission            | Allows                                                                                                                        |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `run:queue`           | Call guests, change a visit's status, add a guest by hand, close the day's session, read session history, show the QR codes   |
-| `manage:sessions`     | The schedule, the question bank, the registration lifecycle, the lottery, broadcasts                                          |
-| `read:reports`        | The reports screen — counts and rates, never a guest's name                                                                   |
-| `export:guest-data`   | The visit export, the Guest Database's export and print, and an ended session's participants, including correcting a status   |
-| `read:guest-profiles` | The Guest Database: everyone on record, one row each, with their visits across sessions and their notes                       |
-| `manage:guest-access` | A QR code that puts any guest on a phone — including one already on another phone, which then loses it                        |
-| `delete:guest-data`   | Permanently deleting a guest and everything about them, after typing their phone number to confirm                            |
-| `manage:demo-data`    | The Dev Mode screen — replaces the current session with fake data staged at a chosen lifecycle point — and its NFC tag writer |
-| `print:name-tags`     | The `/printing-station` page — prints the name tags volunteers send: first name and last initial only                         |
-| `read:stewardship`    | The `/steward` area: draw odds, temperature, draw history, and the record of odds changes                                     |
-| `manage:stewardship`  | Changing a guest's odds in `/steward`, or raising them when adding them to the draw by hand                                   |
-| `manage:guest-notes`  | Changing or deleting any staff note, including an ended session's, and the Note Categories screen                             |
+| Permission            | Allows                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `run:queue`           | Call guests, change a visit's status, add a guest by hand, close the day's session, read session history, show the QR codes    |
+| `manage:sessions`     | The schedule, the question bank, the registration lifecycle, the lottery, broadcasts                                           |
+| `read:reports`        | The reports screen — counts and rates, never a guest's name                                                                    |
+| `export:guest-data`   | The visit export, the Guest Database's export and print, and an ended session's participants, including correcting a status    |
+| `read:guest-profiles` | The Guest Database: everyone on record, one row each, with their visits across sessions and their notes; and Guest Diagnostics |
+| `manage:guest-access` | A QR code that puts any guest on a phone — including one already on another phone, which then loses it                         |
+| `delete:guest-data`   | Permanently deleting a guest and everything about them, after typing their phone number to confirm                             |
+| `manage:demo-data`    | The Dev Mode screen — replaces the current session with fake data staged at a chosen lifecycle point — and its NFC tag writer  |
+| `print:name-tags`     | The `/printing-station` page — prints the name tags volunteers send: first name and last initial only                          |
+| `read:stewardship`    | The `/steward` area: draw odds, temperature, draw history, and the record of odds changes                                      |
+| `manage:stewardship`  | Changing a guest's odds in `/steward`, or raising them when adding them to the draw by hand                                    |
+| `manage:guest-notes`  | Changing or deleting any staff note, including an ended session's, and the Note Categories screen                              |
 
 The first five sit behind two roles on purpose. Splitting out a third role later — a board member
 or grant writer who should read reports but never see a name, holding `read:reports` alone — is
@@ -158,6 +158,7 @@ change only their own notes from the open session, like any volunteer.
 | `GET /api/admin/guests` (current session)        | `run:queue`                                                        |
 | `GET /api/admin/guests` (`scope=all`)            | `read:guest-profiles`                                              |
 | `GET /api/admin/guests` (another session)        | `export:guest-data`                                                |
+| `GET /api/admin/guest-diagnostics/*`             | `read:guest-profiles`                                              |
 | `POST /api/admin/queue`                          | `run:queue`                                                        |
 | `POST /api/admin/broadcast`                      | `manage:sessions`                                                  |
 | `/api/steward/*`                                 | `read:stewardship`                                                 |

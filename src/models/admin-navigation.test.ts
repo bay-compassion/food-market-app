@@ -23,7 +23,10 @@ describe('AdminNavigation', () => {
 		expect(sections).toEqual([
 			{ group: 'today', views: ['current-session', 'checklist', 'queue', 'broadcast'] },
 			{ group: 'plan', views: ['schedule', 'question-bank'] },
-			{ group: 'records', views: ['guest-database', 'session-history', 'reports'] },
+			{
+				group: 'records',
+				views: ['guest-database', 'guest-diagnostics', 'session-history', 'reports'],
+			},
 			{ group: null, views: ['help', 'dev-mode'] },
 		]);
 		expect(navigation.showsHeadings).toBe(true);
@@ -100,7 +103,7 @@ describe('AdminNavigation', () => {
 		expect(overflow.sections).toEqual([
 			{ group: 'today', views: ['checklist', 'broadcast'] },
 			{ group: 'plan', views: ['schedule', 'question-bank'] },
-			{ group: 'records', views: ['session-history', 'reports'] },
+			{ group: 'records', views: ['guest-diagnostics', 'session-history', 'reports'] },
 			{ group: null, views: ['help', 'dev-mode'] },
 		]);
 	});

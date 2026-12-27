@@ -12,8 +12,9 @@ All routes mounted in the admin API pass through server-side Auth0 authenticatio
 verified against the configured issuer and audience, using RS256 signatures. Individual routes
 then require the permission for the requested operation; hiding a button is not the access control.
 
-Running the current queue requires `run:queue`. Reading the whole guest database requires
-`read:guest-profiles`, held by admins and team leaders; reading a historical session's roster
+Running the current queue requires `run:queue`. Reading the whole guest database, or
+the diagnostics that look across it for shared phone numbers, shared phones, and repeated no-shows,
+requires `read:guest-profiles`, held by admins and team leaders; reading a historical session's roster
 requires `export:guest-data`. Aggregate reports require `read:reports`, while an export
 that identifies guests requires `export:guest-data`. This separates day-to-day service from access
 to personal records across visits.
@@ -129,7 +130,9 @@ The database also keeps, per guest record, which install IDs have held it and th
 string each last sent (`guest_devices`), written with the guest's own registration, sign-up, or
 claim. Because the install ID survives "Forget me", two people who sign up on one shared phone are
 linked there by the same install ID, which their phone numbers alone would not do. The rows go
-when the guest is deleted. Privacy Policy §1 describes them.
+when the guest is deleted. Privacy Policy §1 describes them. Admins and team leaders see these links in
+Guest Diagnostics, which lists each phone that has held records under different names, with its
+install ID and the kind of device its user agent names.
 
 An optional iPhone Home Screen installation temporarily copies those browser-held credentials and
 remembered details through a one-hour, same-site cookie scoped to the static `/pwa-start` path. It is

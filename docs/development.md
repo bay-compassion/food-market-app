@@ -7,7 +7,7 @@ See the [project overview](../README.md) for the product and walkthroughs.
 
 ### Prerequisites
 
-- Node.js 24.15.0 (see `.nvmrc`)
+- Node.js 26.15.1 (see `.nvmrc`)
 - The [Netlify CLI](https://docs.netlify.com/cli/get-started/), signed in and linked to the Netlify site when you need to use functions or the database
 
 ### Run locally
