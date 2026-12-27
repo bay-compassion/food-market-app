@@ -18,6 +18,7 @@ import { tracedQuery } from '../../lib/sentry.mjs';
 import { currentMarketVisitForGuest } from '../../services/current-visit.mjs';
 import { requeueNotification } from '../../services/notifications.mjs';
 import type { NotificationType } from '../../services/pushNotifications.mjs';
+import { isRepeatEntry } from '../../services/repeat-entry.mjs';
 import {
 	deliverPendingSmsNotifications,
 	sendSmsWelcome,
@@ -138,7 +139,10 @@ smsSubscriptionRoutes.post(
 		};
 		const currentNotification = catchUpNotifications[currentVisit.status];
 
-		if (currentNotification) {
+		const isUntold =
+			currentNotification === 'lottery_not_selected' && (await isRepeatEntry(currentVisit.id));
+
+		if (currentNotification && !isUntold) {
 			await requeueNotification(db, [currentVisit.id], currentNotification, currentNotification, [
 				'sms',
 			]);

@@ -73,6 +73,11 @@ export class VisitStore {
 		return this._currentVisit?.status ?? null;
 	}
 
+	/** Whether the visit missed out because its phone number was already entered, not by chance. */
+	get isRepeatEntry(): boolean {
+		return this.status === 'not_placed' && this._currentVisit?.isRepeatEntry === true;
+	}
+
 	get isCancelling(): boolean {
 		return this._isCancelling;
 	}

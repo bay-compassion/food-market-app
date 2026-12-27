@@ -38,6 +38,8 @@ export type GuestVisitStatusArgs = {
 	priorityNumber: number | null;
 	/** A standby guest's S number; set, it puts the visit on the postmarket track. */
 	standbyNumber: number | null;
+	/** Whether the draw left the visit out because its phone number was already entered. */
+	isRepeatEntry: boolean;
 	aheadOfYou: number | null;
 	/** How long ago a called guest was called, in minutes; `null` for not called. */
 	calledMinutesAgo: number | null;
@@ -55,6 +57,7 @@ function seededStore({
 	queuePosition,
 	priorityNumber,
 	standbyNumber,
+	isRepeatEntry,
 	aheadOfYou,
 	calledMinutesAgo,
 	nowCalling,
@@ -95,6 +98,7 @@ function seededStore({
 					queuePosition,
 					priorityNumber,
 					standbyNumber,
+					isRepeatEntry,
 					aheadOfYou,
 					calledAt:
 						calledMinutesAgo === null
@@ -177,6 +181,7 @@ export const defaultVisitStatusArgs: GuestVisitStatusArgs = {
 	queuePosition: null,
 	priorityNumber: null,
 	standbyNumber: null,
+	isRepeatEntry: false,
 	aheadOfYou: null,
 	calledMinutesAgo: null,
 	nowCalling: null,

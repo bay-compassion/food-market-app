@@ -155,6 +155,32 @@ describe('sms-subscription handler POST', () => {
 		expect(deliverPendingSmsNotifications).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		{
+			history: [{ id: 'event-1' }],
+			texts: 0,
+			name: 'does not text a repeat entry it was not drawn',
+		},
+		{ history: [], texts: 1, name: 'still texts a guest the draw passed over' },
+	])('$name', async ({ history, texts }) => {
+		// Arrange
+		vi.mocked(smsConfiguration).mockReturnValueOnce({ configured: true });
+		vi.mocked(authorizedGuest).mockResolvedValueOnce(guest);
+		queueResult([]); // existing subscription lookup
+		queueResult([]); // stored STOP lookup
+		queueResult(undefined); // insert...onConflictDoUpdate
+		queueResult([{ id: 'event-1' }]); // current event lookup
+		queueResult([{ id: 'visit-1', status: 'not_placed' }]); // guest's current-market visit lookup
+		queueResult(history); // its repeat_entry history
+
+		// Act
+		const response = await handler(request('POST', { token: validToken, body: { consent: true } }));
+
+		// Assert
+		expect(response.status).toBe(200);
+		expect(deliverPendingSmsNotifications).toHaveBeenCalledTimes(texts);
+	});
+
 	it('subscribes without a catch-up notification when the guest has no current-market visit', async () => {
 		vi.mocked(smsConfiguration).mockReturnValueOnce({ configured: true });
 		vi.mocked(authorizedGuest).mockResolvedValueOnce(guest);

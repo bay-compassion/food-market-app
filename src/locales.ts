@@ -101,6 +101,11 @@ export interface VisitStatusTranslations {
 		header: string;
 		details: string;
 	};
+	/** Replaces `not_placed` when the draw left the visit out: an earlier one used its number. */
+	repeatEntry: {
+		header: string;
+		details: string;
+	};
 	no_show: {
 		header: string;
 		details: string;
@@ -1138,6 +1143,11 @@ export const translations = {
 					details:
 						'You weren’t picked in today’s lottery. It’s completely random, and supplies are limited. We hope to see you again.',
 				},
+				repeatEntry: {
+					header: 'This Number Was Already Entered',
+					details:
+						'Each phone number gets one entry in the lottery. An earlier entry used your number, so that’s the one that counted. If you didn’t make it, please ask a team member for help.',
+				},
 				no_show: {
 					header: 'Your Number Was Called',
 					details:
@@ -1788,6 +1798,11 @@ export const translations = {
 					details:
 						'No fue elegido en el sorteo de hoy. Es completamente al azar y los suministros son limitados. Esperamos volver a verle.',
 				},
+				repeatEntry: {
+					header: 'Este número ya estaba inscrito',
+					details:
+						'Cada número de teléfono tiene una sola participación en el sorteo. Una inscripción anterior usó su número, y esa es la que contó. Si no la hizo usted, pida ayuda a un miembro del equipo.',
+				},
 				no_show: {
 					header: 'Llamamos su número',
 					details:
@@ -2432,6 +2447,11 @@ export const translations = {
 					header: 'متأسفیم، این بار نه',
 					details:
 						'شما در قرعه‌کشی امروز انتخاب نشدید. قرعه‌کشی کاملاً تصادفی است و اقلام محدود است. امیدواریم دوباره شما را ببینیم.',
+				},
+				repeatEntry: {
+					header: 'این شماره قبلاً ثبت شده بود',
+					details:
+						'هر شماره تلفن فقط یک بار در قرعه‌کشی شرکت داده می‌شود. ثبت‌نام دیگری پیش از این با شمارهٔ شما انجام شده بود و همان به حساب آمد. اگر آن را شما انجام نداده‌اید، لطفاً از یکی از اعضای تیم کمک بخواهید.',
 				},
 				no_show: {
 					header: 'شمارهٔ شما فراخوانده شد',
@@ -3084,6 +3104,11 @@ export const translations = {
 					details:
 						'Hindi kayo napili sa lottery ngayong araw. Ganap itong random, at limitado ang mga supply. Sana makita namin kayo muli.',
 				},
+				repeatEntry: {
+					header: 'Naipasok na po ang numerong ito',
+					details:
+						'Isang entry lang sa lottery ang bawat numero ng telepono. May naunang entry na gumamit ng inyong numero, kaya iyon ang binilang. Kung hindi po kayo ang gumawa nito, humingi ng tulong sa isang miyembro ng pangkat.',
+				},
 				no_show: {
 					header: 'Tinawag na ang inyong numero',
 					details:
@@ -3730,6 +3755,11 @@ export const translations = {
 					details:
 						'Bạn không được chọn trong đợt xổ số hôm nay. Việc chọn hoàn toàn ngẫu nhiên và nguồn cung có hạn. Mong gặp lại bạn.',
 				},
+				repeatEntry: {
+					header: 'Số này đã được đăng ký trước đó',
+					details:
+						'Mỗi số điện thoại chỉ được một lượt tham gia xổ số. Một lượt đăng ký trước đó đã dùng số của bạn, nên lượt đó được tính. Nếu không phải bạn đăng ký, vui lòng nhờ nhân viên giúp đỡ.',
+				},
 				no_show: {
 					header: 'Số của bạn đã được gọi',
 					details:
@@ -4351,6 +4381,11 @@ export const translations = {
 				not_placed: {
 					header: '很抱歉，这次没有抽中',
 					details: '您在今天的抽签中没有被抽中。抽签完全随机，而且物资有限。希望再次见到您。',
+				},
+				repeatEntry: {
+					header: '此号码已登记过',
+					details:
+						'每个电话号码只能参加一次抽签。之前已有人用您的号码登记，因此以那次登记为准。如果那不是您本人登记的，请向工作人员寻求帮助。',
 				},
 				no_show: {
 					header: '已叫到您的号码',
@@ -4975,6 +5010,11 @@ export const translations = {
 					header: 'نأسف، ليس هذه المرة',
 					details:
 						'لم يتم اختيارك في قرعة اليوم. القرعة عشوائية تمامًا، والإمدادات محدودة. نأمل أن نراك مجددًا.',
+				},
+				repeatEntry: {
+					header: 'هذا الرقم مسجَّل من قبل',
+					details:
+						'لكل رقم هاتف مشاركة واحدة في القرعة. استُخدم رقمك في تسجيل سابق، وهو التسجيل الذي احتُسب. إذا لم تكن أنت من سجّله، يرجى طلب المساعدة من أحد أعضاء الفريق.',
 				},
 				no_show: {
 					header: 'تم النداء على رقمك',
@@ -5621,6 +5661,11 @@ export const translations = {
 					header: 'Désolés, pas cette fois',
 					details:
 						'Vous n’avez pas été tiré au sort aujourd’hui. Le tirage est entièrement aléatoire et les provisions sont limitées. Nous espérons vous revoir.',
+				},
+				repeatEntry: {
+					header: 'Ce numéro était déjà inscrit',
+					details:
+						'Chaque numéro de téléphone donne droit à une seule participation au tirage. Une inscription précédente a utilisé votre numéro, et c’est elle qui a compté. Si elle ne vient pas de vous, veuillez demander de l’aide à un membre de l’équipe.',
 				},
 				no_show: {
 					header: 'Votre numéro a été appelé',
@@ -6272,6 +6317,11 @@ export const translations = {
 					details:
 						'Você não foi sorteado hoje. O sorteio é totalmente aleatório e os alimentos são limitados. Esperamos ver você novamente.',
 				},
+				repeatEntry: {
+					header: 'Este número já estava inscrito',
+					details:
+						'Cada número de telefone tem direito a uma única participação no sorteio. Uma inscrição anterior usou o seu número, e foi ela que contou. Se não foi você quem a fez, peça ajuda a um membro da equipe.',
+				},
 				no_show: {
 					header: 'Seu número foi chamado',
 					details:
@@ -6917,6 +6967,11 @@ export const translations = {
 					header: 'К сожалению, не в этот раз',
 					details:
 						'Вас не выбрали в сегодняшней жеребьёвке. Она полностью случайна, а запасы продуктов ограничены. Надеемся увидеть вас снова.',
+				},
+				repeatEntry: {
+					header: 'Этот номер уже был зарегистрирован',
+					details:
+						'Каждый номер телефона участвует в жеребьёвке только один раз. Ваш номер уже был указан в более ранней заявке, и учли именно её. Если её подали не вы, пожалуйста, обратитесь за помощью к сотруднику.',
 				},
 				no_show: {
 					header: 'Ваш номер вызвали',

@@ -49,6 +49,14 @@ describe('DrawEntry', () => {
 		expect(result.entered).toBe(false);
 	});
 
+	it('does not count a repeat entry as a miss', () => {
+		// Act
+		const result = entry({ status: 'not_placed', queuePosition: null, hasDrawEvent: false });
+
+		// Assert
+		expect(result.entered).toBe(false);
+	});
+
 	it('leaves out a guest who cancelled before the draw', () => {
 		// Act
 		const result = entry({ status: 'cancelled', queuePosition: null, hasDrawEvent: false });

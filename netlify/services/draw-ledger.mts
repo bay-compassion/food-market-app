@@ -10,22 +10,28 @@ type Database = typeof appDatabase;
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 export type Reader = Database | Transaction;
 
+/**
+ * The visit a history subquery belongs to, always written with its table. Drizzle drops the table
+ * from columns in a query over one table, and a bare `id` in there means the event's own.
+ */
+export const visitIdSql = sql`${visits}.${sql.identifier(visits.id.name)}`;
+
 /** Whether a visit's history records the draw drawing it or passing it over. */
 export const hasDrawEventSql = sql<boolean>`exists (
 	select 1 from ${visitEvents}
-	where ${visitEvents.visitId} = ${visits.id}
+	where ${visitEvents.visitId} = ${visitIdSql}
 		and ${visitEvents.kind} in ('drawn', 'not_drawn')
 )`;
 
 /** Whether a visit's history records the draw drawing it. */
 export const wasDrawnSql = sql<boolean>`exists (
 	select 1 from ${visitEvents}
-	where ${visitEvents.visitId} = ${visits.id} and ${visitEvents.kind} = 'drawn'
+	where ${visitEvents.visitId} = ${visitIdSql} and ${visitEvents.kind} = 'drawn'
 )`;
 
 /** Whether a visit has any history at all. Visits older than the history have none. */
 export const hasHistorySql = sql<boolean>`exists (
-	select 1 from ${visitEvents} where ${visitEvents.visitId} = ${visits.id}
+	select 1 from ${visitEvents} where ${visitEvents.visitId} = ${visitIdSql}
 )`;
 
 /** How far back a person's record reaches: the Saturdays the steward screens show. */

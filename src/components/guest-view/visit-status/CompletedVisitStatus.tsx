@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import type { ComponentType } from 'react';
 
+import { useRootStore } from '../../../stores/react/store-context';
 import { useTranslation } from '../../../stores/react/use-translation';
 import { CheckIcon } from '../../ui/icons/CheckIcon';
 import { CloseIcon } from '../../ui/icons/CloseIcon';
@@ -44,12 +45,14 @@ export const CompletedVisitStatus = observer(function CompletedVisitStatus({
 	status: CompletedVisitStatusKey;
 }) {
 	const copy = useTranslation().guestView.visitStatus;
+	const { visit } = useRootStore();
 	const { Icon, tone } = outcomeMarks[status];
+	const outcome = visit.isRepeatEntry ? copy.repeatEntry : copy[status];
 
 	const panel = (
 		<GuestStatusPanel tone={tone} icon={<Icon />} heading={copy.labels[status]}>
-			<StatusHeadline>{copy[status].header}</StatusHeadline>
-			<StatusBody>{copy[status].details}</StatusBody>
+			<StatusHeadline>{outcome.header}</StatusHeadline>
+			<StatusBody>{outcome.details}</StatusBody>
 			{status === 'no_show' ? <VisitTicketStamp /> : null}
 		</GuestStatusPanel>
 	);

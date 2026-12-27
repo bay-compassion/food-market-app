@@ -23,6 +23,8 @@ export type VisitEventKind =
 	| 'drawn'
 	/** The lottery did not draw the guest. */
 	| 'not_drawn'
+	/** Left out of the draw: an earlier entry used the same phone number (see `DrawPool`). */
+	| 'repeat_entry'
 	| 'called'
 	| 'served'
 	| 'no_show'
@@ -44,6 +46,7 @@ export const visitEventKinds: VisitEventKind[] = [
 	'standby_joined',
 	'drawn',
 	'not_drawn',
+	'repeat_entry',
 	'called',
 	'served',
 	'no_show',

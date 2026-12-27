@@ -1975,6 +1975,7 @@ export const adminTranslations = {
 					standby_joined: 'Joined standby',
 					drawn: 'Drawn in the lottery',
 					not_drawn: 'Not drawn',
+					repeat_entry: 'Left out of the draw: phone number already entered',
 					called: 'Called',
 					served: 'Served',
 					no_show: 'Marked no-show',

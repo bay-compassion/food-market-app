@@ -20,6 +20,7 @@ import {
 	pushConfiguration,
 	type NotificationType,
 } from '../../services/pushNotifications.mjs';
+import { isRepeatEntry } from '../../services/repeat-entry.mjs';
 
 /** The browser's own `PushSubscription`, flattened into the columns the table stores. */
 const subscriptionSchema = z
@@ -107,7 +108,10 @@ pushSubscriptionRoutes.post(
 		const currentNotification =
 			existingSubscription?.visitId === visit.id ? undefined : catchUpNotifications[visit.status];
 
-		if (currentNotification) {
+		const isUntold =
+			currentNotification === 'lottery_not_selected' && (await isRepeatEntry(visit.id));
+
+		if (currentNotification && !isUntold) {
 			await requeueNotification(db, [visit.id], currentNotification, currentNotification, ['push']);
 			await deliverPendingNotifications({
 				visitIds: [visit.id],
