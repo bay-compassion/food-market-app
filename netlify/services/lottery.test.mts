@@ -23,11 +23,15 @@ vi.mock('./sessionTimers.mjs', () => ({
 	upcomingSessionTimers: ['registration_close', 'auto_close'],
 }));
 
+import { settleDrawOdds } from './draw-odds.mjs';
 import { runLottery, weightedShuffle } from './lottery.mjs';
 import { notificationsEnabled } from './pushNotifications.mjs';
+import { recordVisitEvents } from './visit-events.mjs';
 
 afterEach(() => {
 	resetDbStub();
+	vi.mocked(recordVisitEvents).mockClear();
+	vi.mocked(settleDrawOdds).mockClear();
 	vi.mocked(notificationsEnabled).mockReturnValue(true);
 });
 
@@ -141,6 +145,36 @@ describe('runLottery', () => {
 		const result = await runLottery(event, identity);
 
 		expect(result).toEqual({ ok: true });
+	});
+
+	it('draws once per phone number, and leaves the repeats out without a notification', async () => {
+		// Arrange
+		const event = baseEvent({ status: 'lottery_pending', capacity: 5 });
+		const entry = { source: 'self', normalizedPhone: '+15105550123' };
+
+		queueResult([event]); // locked market event
+		queueResult([
+			{ ...entry, id: 'again', createdAt: new Date('2026-12-26T18:32:00.000Z') },
+			{ ...entry, id: 'first', createdAt: new Date('2026-12-26T18:30:00.000Z') },
+		]); // registered visits
+		queueResult([{ waiting: 0, highestNumber: null, highestOrder: null }]); // nobody placed ahead of the draw
+		queueResult([{ id: 'event-1' }]); // tx.update marketEvents ... returning (started)
+		queueResult(undefined); // tx.execute (bulk queue-position update for the winner)
+		queueResult(undefined); // tx.insert notificationDeliveries (selected)
+		queueResult(undefined); // tx.update visits set not_placed (the repeat)
+
+		// Act
+		const result = await runLottery(event, identity);
+
+		// Assert
+		expect(result).toEqual({ ok: true });
+		expect(vi.mocked(settleDrawOdds).mock.calls[0]![2].map(({ id }) => id)).toEqual(['first']);
+		// Only the winner's notification: a second insert would have found nothing queued.
+		expect(db.insert).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(recordVisitEvents).mock.calls[0]![1]).toEqual([
+			expect.objectContaining({ visitId: 'first', kind: 'drawn', toStatus: 'waiting' }),
+			expect.objectContaining({ visitId: 'again', kind: 'repeat_entry', toStatus: 'not_placed' }),
+		]);
 	});
 
 	it('skips the bulk update and notification inserts when there are no registrations', async () => {

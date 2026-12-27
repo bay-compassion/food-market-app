@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { db } from '../../db/index.mjs';
 import { marketEvents, visits } from '../../db/schema.mjs';
+import { DrawPool } from '../../src/models/draw-pool.js';
 import { LineOrder } from '../../src/models/line-order.js';
 import { SessionTimeline } from '../../src/models/session-timeline.js';
 import {
@@ -79,10 +80,19 @@ export async function runLottery(
 				}
 
 				const registrations = await tx
-					.select({ id: visits.id, guestId: visits.guestId, lotteryWeight: visits.lotteryWeight })
+					.select({
+						id: visits.id,
+						guestId: visits.guestId,
+						lotteryWeight: visits.lotteryWeight,
+						source: visits.source,
+						normalizedPhone: visits.normalizedPhone,
+						createdAt: visits.createdAt,
+					})
 					.from(visits)
 					.where(and(eq(visits.marketEventId, event.id), eq(visits.status, 'registered')));
-				const shuffled = shuffleFn(await settleDrawOdds(tx, lockedEvent, registrations));
+				const pool = new DrawPool(registrations);
+				const repeats = pool.repeats.map(({ id }) => id);
+				const shuffled = shuffleFn(await settleDrawOdds(tx, lockedEvent, pool.entrants));
 				// A worker can place a guest straight into the line before the draw. Those guests are
 				// already `waiting`, so they use capacity and the winners queue behind them.
 				const [line] = await tx
@@ -144,6 +154,11 @@ export async function runLottery(
 					}
 				}
 
+				// No notification: the entry that counted gets the result, on the same phone number.
+				if (repeats.length) {
+					await tx.update(visits).set({ status: 'not_placed' }).where(inArray(visits.id, repeats));
+				}
+
 				// The draw is the app's own act, whether the timer ran it or a worker pressed the button.
 				await recordVisitEvents(tx, [
 					...selectedRegistrations.map((registration, index) => ({
@@ -156,6 +171,12 @@ export async function runLottery(
 					...notPlaced.map((visitId) => ({
 						visitId,
 						kind: 'not_drawn' as const,
+						toStatus: 'not_placed' as const,
+						actor: systemActor,
+					})),
+					...repeats.map((visitId) => ({
+						visitId,
+						kind: 'repeat_entry' as const,
 						toStatus: 'not_placed' as const,
 						actor: systemActor,
 					})),

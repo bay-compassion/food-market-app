@@ -39,6 +39,7 @@ function sessionSummary({ start, end }: ReportRange) {
     coalesce(sum(household_size) FILTER (WHERE status = 'served'), 0)::int AS members,
     count(*) FILTER (WHERE status = 'no_show')::int AS no_shows,
     -- The draw's own word where there is one: a guest it passed over can join standby afterwards.
+    -- A repeat entry was never in the draw, so it is not a guest who went without a place.
     count(*) FILTER (WHERE CASE
      WHEN EXISTS (
       SELECT 1 FROM visit_events ve
@@ -46,7 +47,9 @@ function sessionSummary({ start, end }: ReportRange) {
      ) THEN EXISTS (
       SELECT 1 FROM visit_events ve WHERE ve.visit_id = visits.id AND ve.kind = 'not_drawn'
      )
-     ELSE status = 'not_placed'
+     ELSE status = 'not_placed' AND NOT EXISTS (
+      SELECT 1 FROM visit_events ve WHERE ve.visit_id = visits.id AND ve.kind = 'repeat_entry'
+     )
     END)::int AS not_placed,
     count(*) FILTER (WHERE source = 'admin' AND track = 'lottery')::int AS walk_ins,
     count(*) FILTER (WHERE status = 'served' AND track = 'premarket')::int AS premarket,

@@ -125,7 +125,7 @@ stateDiagram-v2
     [*] --> served : worker records someone<br/>served outside the app,<br/>or a volunteer joins the premarket
 
     registered --> waiting : select (lottery win)
-    registered --> not_placed : skip (lottery loss)
+    registered --> not_placed : skip (lottery loss),<br/>or its phone number<br/>was already entered
     registered --> cancelled : cancel (by the guest),<br/>or the session ends
 
     waiting --> called : call
@@ -164,6 +164,13 @@ Who owns each transition matters:
   visit's `lottery_weight` (`weightedShuffle`): a visit weighted 2 is twice as likely as a 1 to
   land near the front, but nothing is guaranteed — every weight defaults to 1, which makes the
   draw a plain even shuffle unless a worker deliberately raised someone's odds.
+- **One entry per phone number.** Anyone can register again from a second browser, so the draw
+  counts only the earliest visit guests registered with each number (`DrawPool`). The rest become
+  `not_placed` without being drawn or using `capacity`: their history says `repeat_entry` instead of
+  `not_drawn`, so they are no miss in anyone's lottery record or the reports, and their phone says
+  the number was already entered. No notification goes out for them. A visit a worker added is never
+  left out, which is how staff give a second household sharing a phone its own chance. Numbers are
+  not verified, so this does not stop someone who enters a different one each time.
 - **The guest** owns `cancel`, from their own status screen, and only while `registered` or
   `waiting`.
 - **The session ending** resolves every visit still in line, on the server, never as a command. A

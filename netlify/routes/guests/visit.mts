@@ -14,6 +14,7 @@ import {
 import { tracedQuery } from '../../lib/sentry.mjs';
 import { hashVisitToken } from '../../services/guestCredentials.mjs';
 import { calledNumbers, highestCalledNumber } from '../../services/queue-board.mjs';
+import { isRepeatEntrySql } from '../../services/repeat-entry.mjs';
 import { guestActor, recordVisitEvents } from '../../services/visit-events.mjs';
 
 /** Cancelling is the only change a guest can make to their own visit. */
@@ -45,6 +46,7 @@ async function authorizedVisit(request: Request) {
 				queueOrder: visits.queueOrder,
 				calledAt: visits.calledAt,
 				sessionStatus: marketEvents.status,
+				isRepeatEntry: isRepeatEntrySql,
 			})
 			.from(visits)
 			.innerJoin(marketEvents, eq(marketEvents.id, visits.marketEventId))

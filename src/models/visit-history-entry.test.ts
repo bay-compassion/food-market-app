@@ -33,6 +33,21 @@ describe('VisitHistoryEntry', () => {
 		expect(line).toEqual(['Called', 'By Matt']);
 	});
 
+	it('says the draw left out a repeat entry', () => {
+		// Arrange
+		const repeat = entry({
+			kind: 'repeat_entry',
+			toStatus: 'not_placed',
+			actor: { kind: 'system' },
+		});
+
+		// Act
+		const line = [repeat.title, repeat.byline];
+
+		// Assert
+		expect(line).toEqual([t.kinds.repeat_entry, t.byLottery]);
+	});
+
 	it('tells a premarket check-in apart from a lottery registration', () => {
 		// Arrange
 		const checkIn = entry({

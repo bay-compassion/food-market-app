@@ -60,7 +60,7 @@ export class VisitHistoryEntry {
 			case 'guest':
 				return this.t.byGuest;
 			case 'system':
-				if (kind === 'drawn' || kind === 'not_drawn') {
+				if (kind === 'drawn' || kind === 'not_drawn' || kind === 'repeat_entry') {
 					return this.t.byLottery;
 				}
 

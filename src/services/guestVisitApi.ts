@@ -20,6 +20,11 @@ export type CurrentVisit = {
 	priorityNumber: number | null;
 	/** A standby guest's S number; absent from older responses. */
 	standbyNumber?: number | null;
+	/**
+	 * Whether the draw left this visit out because an earlier one used its phone number; absent from
+	 * older responses.
+	 */
+	isRepeatEntry?: boolean;
 	aheadOfYou: number | null;
 	/** When the guest was called, as an ISO timestamp; `null` until then, and after a return to the queue. */
 	calledAt: string | null;

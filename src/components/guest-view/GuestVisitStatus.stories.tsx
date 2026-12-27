@@ -145,6 +145,17 @@ export const NotPlaced: Story = {
 	args: { visitStatus: 'not_placed' },
 };
 
+/** An earlier entry used the same phone number, so the draw left this one out. */
+export const RepeatEntry: Story = {
+	args: { visitStatus: 'not_placed', isRepeatEntry: true },
+	play: async ({ canvas, args }) => {
+		const copy = translations[args.locale].guestView.visitStatus;
+
+		await expect(await canvas.findByText(copy.repeatEntry.header)).toBeVisible();
+		await expect(canvas.queryByText(copy.not_placed.header)).toBeNull();
+	},
+};
+
 /** A worker marked the guest absent, but may still return them to the queue. */
 export const NoShow: Story = {
 	args: { visitStatus: 'no_show' },

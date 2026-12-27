@@ -108,6 +108,23 @@ describe('push-subscription handler POST', () => {
 		);
 	});
 
+	it('does not tell a repeat entry it was not drawn', async () => {
+		// Arrange
+		vi.mocked(pushConfiguration).mockReturnValueOnce({ configured: true, publicKey: 'key' });
+		queueResult([{ id: 'visit-1', status: 'not_placed' }]); // authorizedVisit
+		queueResult([]); // existing subscription lookup
+		queueResult(undefined); // tx.delete
+		queueResult(undefined); // tx.insert...onConflictDoUpdate
+		queueResult([{ id: 'event-1' }]); // its repeat_entry history
+
+		// Act
+		const response = await handler(request('POST', { token: validToken, body: validSubscription }));
+
+		// Assert
+		expect(response.status).toBe(200);
+		expect(deliverPendingNotifications).not.toHaveBeenCalled();
+	});
+
 	it('does not queue a duplicate notification when re-subscribing the same visit and endpoint', async () => {
 		vi.mocked(pushConfiguration).mockReturnValueOnce({ configured: true, publicKey: 'key' });
 		queueResult([{ id: 'visit-1', status: 'waiting' }]); // authorizedVisit
