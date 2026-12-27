@@ -6,6 +6,9 @@ import type {
 	GuestNoteRevision,
 } from '../models/guest-note.ts';
 import type { GuestProfileRecord, RelatedGuestRecord } from '../models/guest-profile.ts';
+import type { NoShowRecord } from '../models/no-show-history.ts';
+import type { PhoneNumberRecord } from '../models/phone-registrations.ts';
+import type { SharedDeviceRecord } from '../models/shared-device.ts';
 import type { SessionOverview } from '../stores/market-session.store.ts';
 import type { AgeRange } from './ageRanges.ts';
 import type { DemoRoster } from './demo-preview';
@@ -226,6 +229,30 @@ export class AdminApi {
 		return this.readOrRefuse<RelatedGuestRecord[]>(
 			await this.get(`/api/admin/guests/${encodeURIComponent(guestId)}/related`),
 			'related_guests',
+		);
+	}
+
+	/** Every phone number with more than one registration, and each registration made with it. */
+	async listPhoneNumbers(): Promise<PhoneNumberRecord[]> {
+		return this.readOrRefuse<PhoneNumberRecord[]>(
+			await this.get('/api/admin/guest-diagnostics/phone-numbers'),
+			'phone_numbers',
+		);
+	}
+
+	/** Every phone that has held records for guests with different names. */
+	async listSharedDevices(): Promise<SharedDeviceRecord[]> {
+		return this.readOrRefuse<SharedDeviceRecord[]>(
+			await this.get('/api/admin/guest-diagnostics/shared-phones'),
+			'shared_phones',
+		);
+	}
+
+	/** Everyone who has missed more than one session they had a place in. */
+	async listFrequentNoShows(): Promise<NoShowRecord[]> {
+		return this.readOrRefuse<NoShowRecord[]>(
+			await this.get('/api/admin/guest-diagnostics/no-shows'),
+			'no_shows',
 		);
 	}
 

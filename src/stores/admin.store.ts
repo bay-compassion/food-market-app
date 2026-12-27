@@ -31,6 +31,7 @@ import type { VisitEvent } from '../services/visit-events.ts';
 import type { VisitCommand, VisitStatus } from '../services/visitStateMachine.ts';
 import { visitCommandTarget } from '../services/visitStateMachine.ts';
 import { DemoStore } from './demo.store';
+import { GuestDiagnosticsStore } from './guest-diagnostics.store.ts';
 import { GuestNoteCategoriesStore } from './guest-note-categories.store.ts';
 import { GuestNotesStore } from './guest-notes.store.ts';
 import { GuestProfileStore } from './guest-profile.store.ts';
@@ -111,6 +112,8 @@ export class AdminStore {
 	readonly sessionParticipants: SessionParticipantsStore;
 	/** One guest's profile, opened from the guest database. */
 	readonly guestProfile: GuestProfileStore;
+	/** The checks across every guest's registrations, on their own screen. */
+	readonly guestDiagnostics: GuestDiagnosticsStore;
 	/** The categories staff notes are filed under, shared by every ticket and their own screen. */
 	readonly noteCategories: GuestNoteCategoriesStore;
 
@@ -229,6 +232,7 @@ export class AdminStore {
 		);
 		this.sessionParticipants = new SessionParticipantsStore(this.api, this.notifications);
 		this.guestProfile = new GuestProfileStore(this.api, this.notifications);
+		this.guestDiagnostics = new GuestDiagnosticsStore(this.api);
 		this.noteCategories = new GuestNoteCategoriesStore(this.api, this.notifications);
 		this.qrCards = new QrCardPrintingStore(this.api, this.notifications, () =>
 			runInAction(() => (this._printStationOnline = false)),
@@ -243,6 +247,7 @@ export class AdminStore {
 			sessionDeletion: false,
 			sessionParticipants: false,
 			guestProfile: false,
+			guestDiagnostics: false,
 			noteCategories: false,
 			qrCards: false,
 			nfcTag: false,

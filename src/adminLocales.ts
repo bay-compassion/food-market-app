@@ -1,10 +1,14 @@
 import type { GuestFormCopy } from './locales.ts';
 import type { GuestDatabaseOrderKey } from './models/guest-database-order.ts';
+import type { NoShowMarker } from './models/no-show-history.ts';
 import type { MilestoneKind } from './models/session-milestones.ts';
+import type { DeviceKind } from './models/shared-device.ts';
 import type { SnapshotKind } from './models/snapshot-schedule.ts';
 import type { TicketOrderKey } from './models/ticket-order.ts';
 import type { AdminView, AdminViewGroup } from './services/admin-views.ts';
 import type { GuestDatabaseFilter } from './services/guest-database-filters.ts';
+import type { GuestDeviceSource } from './services/guest-devices.ts';
+import type { GuestDiagnostic, PhoneNumberFilter } from './services/guest-diagnostics.ts';
 import type { QrCardKind } from './services/print-jobs.ts';
 import type { ReportColumnKey, ReportId, ReportValueKey } from './services/reports.ts';
 import type { VisitEventKind } from './services/visit-events.ts';
@@ -252,7 +256,54 @@ export interface GuestProfileTranslation {
 	historyLoading: string;
 }
 
+/** The Guest Diagnostics screen: checks across every guest's registrations. */
+type GuestDiagnosticsTranslation = {
+	title: string;
+	/** Names the chips that switch between checks. */
+	checkLabel: string;
+	checks: Record<GuestDiagnostic, string>;
+	/** Under the chips: what the check lists, and how to read it. */
+	help: Record<GuestDiagnostic, string>;
+	loading: string;
+	loadFailed: string;
+	retry: string;
+	openGuest: string;
+	/** `{name}` is the guest whose profile a row opens. */
+	openGuestNamed: string;
+	searchPhones: string;
+	phoneFilterLabel: string;
+	phoneFilters: Record<PhoneNumberFilter, string>;
+	/** `{count}` is always two or more. */
+	registrations: string;
+	names: string;
+	sharedSessionOne: string;
+	sharedSessions: string;
+	/** Beside a session the number entered several guest records in. */
+	sharedInSession: string;
+	selfRegistered: string;
+	addedByStaff: string;
+	noPhones: string;
+	noMatchingPhones: string;
+	/** `{missed}` of the `{expected}` sessions they had a place in. */
+	missedOf: string;
+	markedAtCloseOne: string;
+	markedAtCloseCount: string;
+	/** Under each missed session: who marked the no-show. */
+	markedBy: Record<NoShowMarker, string>;
+	noNoShows: string;
+	/** Flags a phone whose guests gave `{count}` different numbers, two or more. */
+	differentPhoneNumbers: string;
+	deviceKinds: Record<DeviceKind, string>;
+	lastUsed: string;
+	/** How a phone first came to hold a guest's record. */
+	heldBy: Record<GuestDeviceSource, string>;
+	/** `{id}` is the install ID, which Sentry reports carry too. */
+	deviceId: string;
+	noSharedDevices: string;
+};
+
 export interface AdminTranslation {
+	guestDiagnostics: GuestDiagnosticsTranslation;
 	guestProfile: GuestProfileTranslation;
 	sessionDeletion: SessionDeletionTranslation;
 	participants: SessionParticipantsTranslation;
@@ -1224,6 +1275,7 @@ export const adminTranslations = {
 			'question-bank': 'The questions a session can ask guests when they register.',
 			'note-categories': 'The categories staff can file a note about a guest under.',
 			'guest-database': 'Everyone who has registered or been added by staff.',
+			'guest-diagnostics': 'Patterns across sessions that are worth a closer look.',
 			'session-history': 'Past sessions, and guests served outside the app.',
 			workers: 'Add staff and manage worker and admin access.',
 			reports: 'Basic figures for a date range. Export a CSV for anything more.',
@@ -1528,6 +1580,69 @@ export const adminTranslations = {
 		reportPrivacyNote:
 			'Reports count people without naming them. Only the full export identifies guests, so share that file carefully.',
 		reportEmpty: 'No sessions in this date range.',
+		guestDiagnostics: {
+			title: 'Guest Diagnostics',
+			checkLabel: 'Check',
+			checks: {
+				'phone-numbers': 'Phone Numbers',
+				'shared-phones': 'Shared Phones',
+				'no-shows': 'Frequent No-Shows',
+			},
+			help: {
+				'phone-numbers':
+					'Phone numbers with more than one registration. Families often share a phone, and volunteers sometimes sign guests up on theirs.',
+				'shared-phones':
+					'Phones that have held records for guests with different names. It may be a family, or a volunteer who signed guests up on their own phone. Recorded since December 2026.',
+				'no-shows':
+					'Guests who missed two or more sessions they had a place in. Records that look like the same person are counted together.',
+			},
+			loading: 'Loading…',
+			loadFailed: 'This list could not be loaded.',
+			retry: 'Try Again',
+			openGuest: 'Open',
+			openGuestNamed: 'Open {name}',
+			searchPhones: 'Search by phone number or name',
+			phoneFilterLabel: 'Show',
+			phoneFilters: {
+				'same-session': 'Several in One Session',
+				'several-names': 'Several Names',
+				all: 'All',
+			},
+			registrations: '{count} registrations',
+			names: '{count} names',
+			sharedSessionOne: 'Several in 1 session',
+			sharedSessions: 'Several in {count} sessions',
+			sharedInSession: '{count} registrations',
+			selfRegistered: 'Registered on a phone',
+			addedByStaff: 'Added by staff',
+			noPhones: 'No phone numbers to show here.',
+			noMatchingPhones: 'No number with more than one registration matches.',
+			missedOf: 'Missed {missed} of {expected}',
+			markedAtCloseOne: '1 marked when the session closed',
+			markedAtCloseCount: '{count} marked when the session closed',
+			markedBy: {
+				staff: 'Marked by staff',
+				close: 'Marked when the session closed. They were called, but may have been served.',
+				unknown: 'No record of who marked it',
+			},
+			noNoShows: 'Nobody has missed more than one session.',
+			differentPhoneNumbers: '{count} different phone numbers',
+			deviceKinds: {
+				iphone: 'iPhone',
+				ipad: 'iPad',
+				android: 'Android',
+				computer: 'Computer',
+				unknown: 'Unknown device',
+			},
+			lastUsed: 'Last used {date}',
+			heldBy: {
+				registration: 'Registered',
+				signup: 'Signed up',
+				claim: 'Scanned a QR code',
+			},
+			deviceId: 'Device ID {id}',
+			noSharedDevices: 'No phone has held records for more than one guest.',
+		},
 		guestProfile: {
 			back: 'All Guests',
 			saysIt: 'Says it “{pronunciation}”',

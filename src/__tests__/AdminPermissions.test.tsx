@@ -171,6 +171,7 @@ describe('admin navigation by permission', () => {
 			t.broadcastTitle,
 			t.schedule,
 			t.questionBank,
+			t.guestDiagnostics.title,
 			t.historySessions,
 			t.reports,
 			t.help.title,

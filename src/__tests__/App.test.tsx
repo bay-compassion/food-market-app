@@ -807,6 +807,71 @@ describe('App', () => {
 		).toBeTruthy();
 	});
 
+	it('opens a guest diagnostic from its own address, and a guest’s profile from there', async () => {
+		// Arrange
+		const user = userEvent.setup();
+		const session = {
+			marketEventId: 'event-9',
+			sessionOpensAt: '2026-11-14T17:30:00.000Z',
+			markedBy: 'staff',
+			guestId: 'guest-9',
+		};
+		const fetchMock = vi.fn().mockImplementation((url: string) =>
+			Promise.resolve({
+				ok: true,
+				json: () =>
+					Promise.resolve(
+						url === '/api/admin/guest-diagnostics/no-shows'
+							? [
+									{
+										guestId: 'guest-9',
+										firstName: 'Cyrus',
+										lastName: 'Rahimi',
+										phone: '5105550100',
+										expectedCount: 3,
+										missed: [session, { ...session, marketEventId: 'event-8' }],
+									},
+								]
+							: url === '/api/admin/guests/guest-9'
+								? {
+										guestId: 'guest-9',
+										firstName: 'Cyrus',
+										lastName: 'Rahimi',
+										pronunciation: null,
+										phone: '5105550100',
+										locale: 'en',
+										createdAt: '2026-10-10T17:30:00.000Z',
+										onPhone: false,
+										textAlerts: false,
+										visits: [],
+										acknowledgements: [],
+									}
+								: url.includes('/notes') ||
+									  url.startsWith('/api/admin/guests') ||
+									  url.includes('view=history')
+									? []
+									: { event: null, questions: [], counts: {} },
+					),
+			}),
+		);
+
+		authClient.isAuthenticated = true;
+		authClient.getAccessTokenSilently.mockResolvedValue(adminToken);
+		vi.stubGlobal('fetch', fetchMock);
+
+		// Act
+		await renderApp('/admin/guest-diagnostics/no-shows');
+		await user.click(await screen.findByRole('button', { name: /^Cyrus Rahimi/ }));
+		await user.click(
+			screen.getByRole('button', {
+				name: t.guestDiagnostics.openGuestNamed.replace('{name}', 'Cyrus Rahimi'),
+			}),
+		);
+
+		// Assert
+		expect(await screen.findByRole('heading', { name: 'Cyrus Rahimi' })).toBeTruthy();
+	});
+
 	it('sends an access token from the administration surfaces', async () => {
 		const user = userEvent.setup();
 		const fetchMock = vi.fn().mockImplementation((url: string, _init?: RequestInit) =>

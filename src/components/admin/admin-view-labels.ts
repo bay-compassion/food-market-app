@@ -13,6 +13,7 @@ export const adminViewLabels: Record<AdminView, string> = {
 	'question-bank': t.questionBank,
 	'note-categories': t.noteCategoriesTitle,
 	'guest-database': t.guestDatabase,
+	'guest-diagnostics': t.guestDiagnostics.title,
 	'session-history': t.historySessions,
 	reports: t.reports,
 	workers: 'Workers',

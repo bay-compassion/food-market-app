@@ -179,6 +179,7 @@ const preview: Preview = {
 						'Note Categories',
 						'Guest Database',
 						['Database View', 'Guest Grid'],
+						'Guest Diagnostics',
 						'Session History',
 						'Reports',
 						'Workers',
