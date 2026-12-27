@@ -33,7 +33,7 @@ test(
 			await confirm(admin);
 			await expect(
 				admin.getByRole('button', { name: adminCopy.runLottery, exact: true }),
-			).toBeVisible({ timeout: 50_000 });
+			).toBeVisible();
 			await admin.getByRole('button', { name: adminCopy.runLottery, exact: true }).click();
 			await confirm(admin);
 			await expect

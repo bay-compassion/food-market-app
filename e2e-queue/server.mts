@@ -79,7 +79,7 @@ try {
 		throw new Error('Netlify did not create the isolated database.');
 	}
 	await runtime.db.applyMigrations(path.join(workspace, 'netlify/database/migrations'));
-	control = new DatabaseControl(runtime.db);
+	control = new DatabaseControl(runtime.db, path.join(workspace, '.netlify/blobs-serve'));
 	const socketPath = path.join(path.dirname(workspace), 'db.sock');
 
 	await control.start(socketPath);

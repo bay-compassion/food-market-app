@@ -3,6 +3,8 @@ import { translations } from '../src/locales';
 import { confirm, test, expect, type GuestBrowser } from './fixtures';
 
 const adminCopy = adminTranslations.en;
+// Each status's `header` is the card's headline, a paragraph under a heading that names the status.
+// Only `registered` uses its `header` as the heading, which `GuestBrowser.register` checks.
 const copy = translations.en.guestView.visitStatus;
 
 test(
@@ -27,7 +29,7 @@ test(
 			await confirm(admin);
 			await expect(
 				admin.getByRole('button', { name: adminCopy.runLottery, exact: true }),
-			).toBeVisible({ timeout: 50_000 });
+			).toBeVisible();
 		});
 		await test.step('Admin runs the lottery; guests see their actual results', async () => {
 			await admin.getByRole('button', { name: adminCopy.runLottery, exact: true }).click();
@@ -55,9 +57,7 @@ test(
 						String(visit.queue_position),
 					);
 				} else {
-					await expect(
-						page.getByRole('heading', { name: copy.not_placed.header, exact: true }),
-					).toBeVisible();
+					await expect(page.getByText(copy.not_placed.header, { exact: true })).toBeVisible();
 				}
 			}
 		});
@@ -76,28 +76,33 @@ test(
 					response.request().method() === 'POST',
 			);
 
-			await admin.getByRole('button', { name: adminCopy.callNext, exact: true }).click();
+			await admin
+				.getByRole('button', {
+					// The button names the number it is about to call.
+					name: adminCopy.queueDesk.callNextNumber.replace(
+						'{number}',
+						String(first!.queue_position),
+					),
+					exact: true,
+				})
+				.click();
 			expect((await responsePromise).status()).toBe(200);
 			await firstGuest.page.bringToFront();
-			await expect(
-				firstGuest.page.getByRole('heading', { name: copy.called.header }),
-			).toBeVisible();
+			await expect(firstGuest.page.getByText(copy.called.header, { exact: true })).toBeVisible();
 			const visit = (await database.visits()).find((visit) => visit.id === first!.id)!;
 
 			expect(visit.status).toBe('called');
 			expect(visit.called_at).not.toBeNull();
 		});
 		await test.step('Admin serves the called guest; remaining guests advance', async () => {
-			await admin
-				.getByRole('button', {
-					name: `${adminCopy.markServed}: ${first!.first_name} QueueTest`,
-					exact: true,
-				})
-				.click();
+			// Calling a guest opens their ticket, which holds what can be done with them.
+			const ticket = admin.getByRole('region', { name: adminCopy.queueDesk.ticket, exact: true });
+
+			// Its name tag shortens the last name to an initial.
+			await expect(ticket.getByText(`${first!.first_name} Q.`, { exact: true })).toBeVisible();
+			await ticket.getByRole('button', { name: adminCopy.markServed, exact: true }).click();
 			await firstGuest.page.bringToFront();
-			await expect(
-				firstGuest.page.getByRole('heading', { name: copy.served.header, exact: true }),
-			).toBeVisible();
+			await expect(firstGuest.page.getByText(copy.served.header, { exact: true })).toBeVisible();
 			// The rig runs with LaunchDarkly disabled, so `line-position-indicator` is at its
 			// `now-calling` default: the guest's number and the number being called, with no count of
 			// guests ahead to watch fall. The next step reads that count from what the phone is sent.
@@ -122,21 +127,18 @@ test(
 				)
 				.toBe('cancelled');
 			await expect(
-				secondGuest.page.getByRole('heading', { name: copy.cancelled.header, exact: true }),
+				secondGuest.page.getByText(copy.cancelled.header, { exact: true }),
 			).toBeVisible();
 			await thirdGuest.page.bringToFront();
 			// The phone's own refresh, not a reload: it keeps following the line on its own.
 			await expect
-				.poll(
-					async () => {
-						const response = await thirdGuest.page.waitForResponse((candidate) =>
-							candidate.url().endsWith('/api/visit'),
-						);
+				.poll(async () => {
+					const response = await thirdGuest.page.waitForResponse((candidate) =>
+						candidate.url().endsWith('/api/visit'),
+					);
 
-						return ((await response.json()) as { aheadOfYou: number | null }).aheadOfYou;
-					},
-					{ timeout: 45_000 },
-				)
+					return ((await response.json()) as { aheadOfYou: number | null }).aheadOfYou;
+				})
 				.toBe(0);
 			// The default layout leaves "You are next" to the guests-ahead fallback.
 			await expect(thirdGuest.page.getByText(copy.waiting.youAreNext, { exact: true })).toHaveCount(

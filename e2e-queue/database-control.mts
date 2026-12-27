@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 
 import type { NetlifyDev } from '@netlify/dev';
@@ -34,7 +35,11 @@ export class DatabaseControl {
 		});
 	});
 
-	constructor(private readonly database: NonNullable<NetlifyDev['db']>) {}
+	constructor(
+		private readonly database: NonNullable<NetlifyDev['db']>,
+		/** Where Netlify Dev's local Blobs server keeps its files; it reads them afresh every time. */
+		private readonly blobsDirectory: string,
+	) {}
 
 	run<T>(operation: () => Promise<T>): Promise<T> {
 		const next = this.pending.then(operation);
@@ -82,6 +87,9 @@ export class DatabaseControl {
 			throw new Error('Unknown fixture command.');
 		}
 		await this.database.exec('TRUNCATE guests, market_events CASCADE');
+		// `/api/market` answers from a five-second snapshot in Blobs. Left behind, it would hand the
+		// next test the last test's session, and a guest who registers quickly would be refused.
+		await rm(this.blobsDirectory, { recursive: true, force: true });
 		const data = buildScenario({
 			stage: 'registration_open',
 			guests: 0,
