@@ -44,9 +44,10 @@ Two things reduce that risk and are worth doing before connecting either form to
 
 ## Docker Compose
 
-Files live in [`metabase/`](../metabase/): a `docker-compose.yml` running Metabase alongside a
-small Postgres container for Metabase's _own_ app data (dashboards, saved questions, Metabase user
-accounts) — not the guest data, which is added afterwards as a connection from inside Metabase.
+The example in [`metabase/`](../metabase/) lets you run your own Metabase instance from a clone
+of this repository. It runs Metabase alongside a small Postgres container that stores dashboards,
+saved questions, and Metabase user accounts. You can connect a separate reporting database from
+inside Metabase.
 
 1. Install Docker Desktop (or Docker Engine + the Compose plugin).
 2. `cp metabase/.env.example metabase/.env` and set a real `METABASE_DB_PASSWORD`. This only
